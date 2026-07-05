@@ -1,2372 +1,1928 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#0c1116" />
-<title>Tactical Lab</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0F14">
+<title>KoraHub — Live Football, Stats &amp; Tactics</title>
+<meta name="description" content="KoraHub — live scores, standings, tactics board and your own football workspace, all in one browser app.">
+
+<!-- Fonts: Oswald (scoreboard display), Inter (body/UI), JetBrains Mono (stats/timers) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
 <style>
-  :root{
-    --bg:#0b0f14;
-    --bg-2:#11171f;
-    --surface:#161e28;
-    --surface-2:#1d2731;
-    --line:#283543;
-    --text:#eef3f8;
-    --muted:#8a99a8;
-    --accent:#2bd576;
-    --accent-2:#1aa85b;
-    --danger:#ef4a5a;
-    --pitch:#1f7a44;
-    --pitch-2:#196a3a;
-    --bench-bg:#131b24;
-    --radius:16px;
-    --nav-h:64px;
-    --header-h:60px;
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  html,body{margin:0;padding:0;height:100%;background:var(--bg);}
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    color:var(--text);
-    overscroll-behavior:none;
-    -webkit-user-select:none;user-select:none;
-  }
-  #app{
-    max-width:520px;margin:0 auto;height:100dvh;position:relative;
-    background:var(--bg);display:flex;flex-direction:column;overflow:hidden;
-  }
+/*
+  KoraHub Design Tokens
+  ---------------------
+  Palette concept: "floodlit pitch at night" — a near-black stadium sky,
+  a muted pitch-green for structure, and a floodlight-amber for anything
+  live or important. Scoreboard-style condensed type carries scores;
+  Inter carries reading; JetBrains Mono carries raw stats/timers.
+*/
 
-  /* Header */
-  .app-header{
-    height:var(--header-h);min-height:var(--header-h);
-    display:flex;align-items:center;gap:10px;padding:0 16px;
-    border-bottom:1px solid var(--line);background:var(--bg-2);
-    padding-top:env(safe-area-inset-top);
-  }
-  .app-header .back{
-    width:38px;height:38px;border-radius:11px;border:1px solid var(--line);
-    background:var(--surface);color:var(--text);display:none;align-items:center;justify-content:center;
-    font-size:20px;cursor:pointer;flex:0 0 auto;
-  }
-  .app-header.has-back .back{display:flex;}
-  .app-header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.3px;flex:1;}
-  .app-header .logo-dot{width:10px;height:10px;border-radius:3px;background:var(--accent);box-shadow:0 0 12px var(--accent);}
-  .header-action{
-    border:none;background:var(--accent);color:#04130a;font-weight:700;
-    padding:9px 14px;border-radius:11px;font-size:14px;cursor:pointer;
-  }
+:root{
+  /* ---- Brand palette (theme-independent) ---- */
+  --brand-pitch:       #2F8F5B;   /* muted pitch green */
+  --brand-pitch-dim:   #1F5E3D;
+  --brand-amber:       #E8B94A;   /* floodlight amber — live / accent */
+  --brand-amber-dim:   #B98F32;
+  --brand-red:         #E2564B;   /* cards / alerts */
+  --brand-blue:        #4C8EDB;   /* links / secondary info */
 
-  /* Scroll area */
-  .screen-wrap{flex:1;overflow:hidden;position:relative;}
-  .screen{
-    position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
-    padding:16px 16px calc(var(--nav-h) + 24px);opacity:0;visibility:hidden;
-    transform:translateX(12px);transition:opacity .22s ease, transform .22s ease;
-  }
-  .screen.active{opacity:1;visibility:visible;transform:none;}
-  .screen.no-nav{padding-bottom:0;}
-  .screen.pitch-wrap{overflow:hidden;padding:0;}
+  /* ---- Type families ---- */
+  --font-display: 'Oswald', 'Arial Narrow', sans-serif;   /* scoreboard */
+  --font-body:    'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono:    'JetBrains Mono', 'Courier New', monospace;
 
-  /* Bottom nav */
-  .bottom-nav{
-    height:calc(var(--nav-h) + env(safe-area-inset-bottom));
-    padding-bottom:env(safe-area-inset-bottom);
-    display:flex;border-top:1px solid var(--line);background:var(--bg-2);
-  }
-  .bottom-nav.hidden{display:none;}
-  .nav-btn{
-    flex:1;background:none;border:none;color:var(--muted);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-    font-size:11px;cursor:pointer;font-weight:600;
-  }
-  .nav-btn svg{width:23px;height:23px;}
-  .nav-btn.active{color:var(--accent);}
+  /* ---- Type scale ---- */
+  --fs-2xs: 0.6875rem;
+  --fs-xs:  0.75rem;
+  --fs-sm:  0.875rem;
+  --fs-md:  1rem;
+  --fs-lg:  1.125rem;
+  --fs-xl:  1.375rem;
+  --fs-2xl: 1.75rem;
+  --fs-3xl: 2.25rem;
 
-  /* Dashboard */
-  .hero{margin-bottom:18px;}
-  .hero h2{margin:6px 0 4px;font-size:26px;font-weight:800;letter-spacing:.3px;}
-  .hero p{margin:0;color:var(--muted);font-size:14px;}
-  .stats-row{display:flex;gap:10px;margin:16px 0 22px;}
-  .stat{
-    flex:1;background:var(--surface);border:1px solid var(--line);border-radius:14px;
-    padding:14px 12px;text-align:center;
-  }
-  .stat .num{font-size:22px;font-weight:800;color:var(--accent);}
-  .stat .lbl{font-size:11px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.6px;}
+  /* ---- Spacing (4px base) ---- */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-7: 32px; --sp-8: 40px; --sp-9: 56px;
 
-  .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-  .action-card{
-    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
-    padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:10px;min-height:110px;
-    transition:transform .12s ease, border-color .2s ease;
-  }
-  .action-card:active{transform:scale(.97);border-color:var(--accent);}
-  .action-card .ico{
-    width:46px;height:46px;border-radius:13px;background:rgba(43,213,118,.13);
-    display:flex;align-items:center;justify-content:center;color:var(--accent);
-  }
-  .action-card .ico svg{width:26px;height:26px;}
-  .action-card h3{margin:0;font-size:16px;font-weight:700;}
-  .action-card p{margin:0;font-size:12px;color:var(--muted);line-height:1.4;}
+  /* ---- Radii & elevation ---- */
+  --r-sm: 8px; --r-md: 14px; --r-lg: 20px; --r-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.25);
+  --shadow-md: 0 6px 20px rgba(0,0,0,.28);
+  --shadow-glow-amber: 0 0 0 1px rgba(232,185,74,.35), 0 0 18px rgba(232,185,74,.18);
 
-  /* Buttons */
-  .btn{
-    border:none;border-radius:13px;padding:14px 16px;font-size:15px;font-weight:700;
-    cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;
-  }
-  .btn-primary{background:var(--accent);color:#04130a;}
-  .btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--line);}
-  .btn-danger{background:rgba(239,74,90,.13);color:var(--danger);border:1px solid rgba(239,74,90,.3);}
-  .btn-row{display:flex;gap:10px;}
-  .btn svg{width:19px;height:19px;flex:0 0 auto;}
-  .btn-sm{padding:9px 12px;font-size:13px;border-radius:10px;width:auto;}
+  /* ---- Motion ---- */
+  --ease-out: cubic-bezier(.2,.7,.2,1);
+  --dur-fast: 140ms;
+  --dur-med:  260ms;
 
-  /* Search */
-  .search-bar{position:relative;margin-bottom:14px;}
-  .search-bar input{
-    width:100%;padding:13px 14px 13px 42px;border-radius:13px;border:1px solid var(--line);
-    background:var(--surface);color:var(--text);font-size:15px;outline:none;
-  }
-  .search-bar svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--muted);}
+  /* ---- Layout ---- */
+  --header-h: 60px;
+  --ticker-h: 40px;
+  --nav-h: 64px;
+  --max-content-w: 1180px;
+}
 
-  /* List items */
-  .list{display:flex;flex-direction:column;gap:10px;}
-  .item{
-    background:var(--surface);border:1px solid var(--line);border-radius:14px;
-    padding:13px 14px;display:flex;align-items:center;gap:13px;
-  }
-  .item .pos-badge{
-    width:42px;height:42px;flex:0 0 auto;border-radius:11px;display:flex;align-items:center;justify-content:center;
-    font-weight:800;font-size:13px;background:var(--surface-2);border:1px solid var(--line);
-  }
-  .item .num-badge{
-    width:30px;text-align:center;font-weight:800;font-size:16px;color:var(--accent);flex:0 0 auto;
-  }
-  .item .info{flex:1;min-width:0;}
-  .item .info .nm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .item .info .sub{font-size:12px;color:var(--muted);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap;}
-  .item .acts{display:flex;gap:6px;flex:0 0 auto;}
-  .icon-btn{
-    width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);
-    color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;
-  }
-  .icon-btn svg{width:17px;height:17px;}
-  .icon-btn.danger{color:var(--danger);}
+/* ================= DARK THEME (default) ================= */
+:root,
+[data-theme="dark"]{
+  --bg-canvas:      #0B0F14;
+  --bg-raised:      #121821;
+  --bg-surface:     #171F29;
+  --bg-surface-hi:  #1E2733;
+  --border-hairline:#252F3B;
 
-  /* Empty state */
-  .empty{
-    text-align:center;color:var(--muted);padding:48px 20px;display:flex;flex-direction:column;
-    align-items:center;gap:12px;
-  }
-  .empty svg{width:54px;height:54px;opacity:.4;}
-  .empty p{margin:0;font-size:14px;line-height:1.5;}
+  --text-primary:   #F2F4F3;
+  --text-secondary: #9AA7B0;
+  --text-muted:     #6B7680;
+  --text-on-accent: #0B0F14;
 
-  /* Modal / sheet */
-  .sheet-overlay{
-    position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:none;
-    align-items:flex-end;justify-content:center;
-  }
-  .sheet-overlay.open{display:flex;}
-  .sheet{
-    width:100%;max-width:520px;background:var(--bg-2);border-top-left-radius:22px;border-top-right-radius:22px;
-    border-top:1px solid var(--line);padding:18px 16px calc(20px + env(safe-area-inset-bottom));
-    max-height:90dvh;overflow-y:auto;animation:slideUp .25s ease;
-  }
-  @keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
-  .sheet-handle{width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 16px;}
-  .sheet h3{margin:0 0 16px;font-size:19px;font-weight:800;}
-  .field{margin-bottom:14px;}
-  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
-  .field input, .field select{
-    width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);
-    background:var(--surface);color:var(--text);font-size:16px;outline:none;
-  }
-  .field input:focus,.field select:focus{border-color:var(--accent);}
-  .field-row{display:flex;gap:10px;}
-  .field-row .field{flex:1;}
-  .pos-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
-  .pos-opt{
-    padding:11px 0;text-align:center;border-radius:10px;border:1px solid var(--line);
-    background:var(--surface);font-weight:700;font-size:13px;cursor:pointer;color:var(--muted);
-  }
-  .pos-opt.sel{background:var(--accent);color:#04130a;border-color:var(--accent);}
+  --accent:         var(--brand-amber);
+  --accent-dim:     var(--brand-amber-dim);
+  --pitch:          var(--brand-pitch);
 
-  /* Searchable dropdown (nationality) */
-  .combo{position:relative;}
-  .combo-input{
-    width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);
-    background:var(--surface);color:var(--text);font-size:16px;outline:none;
-  }
-  .combo-list{
-    position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--surface-2);
-    border:1px solid var(--line);border-radius:12px;max-height:240px;overflow-y:auto;z-index:5;display:none;
-    box-shadow:0 12px 30px rgba(0,0,0,.5);
-  }
-  .combo-list.open{display:block;}
-  .combo-opt{padding:12px 14px;font-size:15px;cursor:pointer;border-bottom:1px solid rgba(40,53,67,.5);}
-  .combo-opt:last-child{border-bottom:none;}
-  .combo-opt:active,.combo-opt.hl{background:var(--accent);color:#04130a;}
-  .combo-empty{padding:14px;color:var(--muted);font-size:14px;text-align:center;}
+  color-scheme: dark;
+}
 
-  /* Selectable rows */
-  .select-row{
-    background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:12px 13px;
-    display:flex;align-items:center;gap:12px;cursor:pointer;
-  }
-  .select-row.sel{border-color:var(--accent);background:rgba(43,213,118,.08);}
-  .check{
-    width:24px;height:24px;border-radius:7px;border:2px solid var(--line);flex:0 0 auto;
-    display:flex;align-items:center;justify-content:center;color:#04130a;
-  }
-  .select-row.sel .check{background:var(--accent);border-color:var(--accent);}
-  .check svg{width:15px;height:15px;display:none;}
-  .select-row.sel .check svg{display:block;}
+/* ================= LIGHT THEME ================= */
+[data-theme="light"]{
+  --bg-canvas:      #F3F5F2;
+  --bg-raised:      #FFFFFF;
+  --bg-surface:     #FFFFFF;
+  --bg-surface-hi:  #EDF1EC;
+  --border-hairline:#DDE3DC;
 
-  .section-title{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;font-weight:700;margin:18px 0 10px;}
-  .counter-pill{position:sticky;top:0;z-index:4;background:var(--bg);padding:4px 0 12px;}
-  .counter-pill .pill{
-    background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 14px;
-    display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;
-  }
-  .counter-pill .pill .c{color:var(--accent);}
+  --text-primary:   #10161C;
+  --text-secondary: #4A555C;
+  --text-muted:     #7C8790;
+  --text-on-accent: #10161C;
 
-  /* Choice cards */
-  .choice{
-    background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:18px;
-    display:flex;align-items:center;gap:14px;cursor:pointer;margin-bottom:12px;
-  }
-  .choice:active{border-color:var(--accent);}
-  .choice .ico{width:48px;height:48px;border-radius:13px;background:rgba(43,213,118,.13);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:0 0 auto;}
-  .choice .ico svg{width:26px;height:26px;}
-  .choice .t{flex:1;}
-  .choice .t h3{margin:0 0 3px;font-size:16px;}
-  .choice .t p{margin:0;font-size:12px;color:var(--muted);}
-  .choice .arrow{color:var(--muted);}
+  --accent:         #B9821F;   /* darker amber for AA contrast on light bg */
+  --accent-dim:     #8F6716;
+  --pitch:          #1F7A4C;
 
-  /* ============================================================
-     PITCH SCREEN — Phase 1.5
-  ============================================================ */
-  .pitch-screen{
-    display:flex;flex-direction:column;
-    position:absolute;inset:0;overflow:hidden;
-  }
+  color-scheme: light;
+}
+*,*::before,*::after{ box-sizing: border-box; }
+html,body,div,span,h1,h2,h3,h4,h5,h6,p,ul,ol,li,button,input,textarea,select,form{
+  margin:0; padding:0; font: inherit; color: inherit;
+}
+html{ -webkit-text-size-adjust: 100%; }
+body{
+  min-height: 100dvh;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+img,svg{ display:block; max-width:100%; }
+button,input,select,textarea{ background: none; border: none; }
+button{ cursor: pointer; }
+button:disabled{ cursor: not-allowed; opacity:.5; }
+a{ color: inherit; text-decoration: none; }
+ul,ol{ list-style: none; }
+input:focus-visible,button:focus-visible,[tabindex]:focus-visible{
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+::selection{ background: var(--accent); color: var(--text-on-accent); }
 
-  /* Formation bar */
-  .formation-bar{
-    display:flex;gap:8px;padding:10px 14px;overflow-x:auto;background:var(--bg-2);border-bottom:1px solid var(--line);flex-shrink:0;
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
-  .formation-bar::-webkit-scrollbar{display:none;}
-  .form-chip{
-    flex:0 0 auto;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);
-    color:var(--muted);font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap;
-  }
-  .form-chip.sel{background:var(--accent);color:#04130a;border-color:var(--accent);}
+}
+.app-shell{
+  display: grid;
+  grid-template-rows: var(--header-h) var(--ticker-h) 1fr var(--nav-h);
+  min-height: 100dvh;
+}
 
-  /* Matchday stats bar */
-  .md-stats{
-    display:flex;gap:0;background:var(--bg-2);border-bottom:1px solid var(--line);flex-shrink:0;
-  }
-  .md-stat{
-    flex:1;padding:8px 4px;text-align:center;border-right:1px solid var(--line);
-  }
-  .md-stat:last-child{border-right:none;}
-  .md-stat .n{font-size:17px;font-weight:800;color:var(--accent);}
-  .md-stat .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:1px;}
+/* ---------- Header ---------- */
+.app-header{
+  display:flex; align-items:center; gap: var(--sp-4);
+  height: var(--header-h);
+  padding: 0 var(--sp-4);
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border-hairline);
+  position: sticky; top:0; z-index: 30;
+}
+.app-header__brand{ display:flex; align-items:center; gap: var(--sp-2); flex-shrink:0; }
+.brand-mark{ color: var(--pitch); display:flex; }
+.brand-word{
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  letter-spacing: .02em;
+  font-weight: 600;
+}
+.brand-word em{ font-style: normal; color: var(--accent); }
 
-  /* Scrollable body of pitch screen */
-  .pitch-body{
-    flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
-    padding-bottom:0;
-  }
+.app-header__search{
+  flex:1; max-width: 480px;
+  display:flex; align-items:center; gap: var(--sp-2);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--r-pill);
+  padding: 0 var(--sp-4);
+  height: 38px;
+  color: var(--text-secondary);
+  margin-inline: auto;
+}
+.app-header__search input{
+  flex:1; height:100%; color: var(--text-primary); font-size: var(--fs-sm);
+}
+.app-header__search input::placeholder{ color: var(--text-muted); }
 
-  /* Pitch */
-  .pitch-holder{
-    display:flex;align-items:center;justify-content:center;
-    padding:10px 12px 6px;
-  }
-  .pitch{
-    position:relative;width:100%;max-width:400px;aspect-ratio:68/105;border-radius:12px;
-    background:
-      linear-gradient(0deg, rgba(0,0,0,.08) 0%, rgba(0,0,0,0) 12%),
-      repeating-linear-gradient(0deg, var(--pitch) 0 9.09%, var(--pitch-2) 9.09% 18.18%);
-    border:2px solid rgba(255,255,255,.5);overflow:hidden;touch-action:none;
-  }
-  .pitch .line{position:absolute;background:rgba(255,255,255,.55);}
-  .pitch .halfway{left:0;right:0;top:50%;height:2px;}
-  .pitch .center-circle{
-    position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;border:2px solid rgba(255,255,255,.55);
-    border-radius:50%;transform:translate(-50%,-50%);
-  }
-  .pitch .center-spot{position:absolute;left:50%;top:50%;width:5px;height:5px;background:rgba(255,255,255,.7);border-radius:50%;transform:translate(-50%,-50%);}
-  .pitch .box{position:absolute;left:50%;transform:translateX(-50%);border:2px solid rgba(255,255,255,.55);width:58%;height:14%;}
-  .pitch .box.top{top:0;border-top:none;}
-  .pitch .box.bottom{bottom:0;border-bottom:none;}
-  .pitch .box-sm{position:absolute;left:50%;transform:translateX(-50%);border:2px solid rgba(255,255,255,.55);width:30%;height:6%;}
-  .pitch .box-sm.top{top:0;border-top:none;}
-  .pitch .box-sm.bottom{bottom:0;border-bottom:none;}
+.app-header__actions{ display:flex; align-items:center; gap: var(--sp-2); flex-shrink:0; }
 
-  /* Drop zone highlight on pitch */
-  .pitch.drag-over{box-shadow:0 0 0 3px var(--accent) inset;}
+/* ---------- Main / view root ---------- */
+.view-root{
+  overflow-y: auto;
+  padding: var(--sp-5) var(--sp-4) var(--sp-9);
+  max-width: var(--max-content-w);
+  margin: 0 auto;
+  width: 100%;
+}
 
-  /* Player markers on pitch */
-  .marker{
-    position:absolute;transform:translate(-50%,-50%);width:13%;max-width:58px;
-    display:flex;flex-direction:column;align-items:center;gap:2px;touch-action:none;cursor:grab;z-index:2;
-  }
-  .marker.dragging{z-index:9;cursor:grabbing;opacity:.85;}
-  .marker .dot{
-    width:36px;height:36px;border-radius:50%;background:#0b0f14;border:2px solid var(--accent);
-    color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;
-    box-shadow:0 4px 10px rgba(0,0,0,.45);overflow:hidden;
-  }
-  .marker .dot img{width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:50%;}
-  .marker .dot.has-photo{border-color:var(--accent);background:transparent;}
-  .marker.dragging .dot{transform:scale(1.18);}
-  .marker .nm{
-    font-size:9px;font-weight:700;background:rgba(0,0,0,.65);padding:1px 5px;border-radius:5px;
-    max-width:68px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;text-align:center;
-  }
-  .marker .pos-lbl{
-    font-size:8px;color:rgba(255,255,255,.65);font-weight:700;margin-top:-1px;
-  }
+/* ---------- Bottom / primary nav (mobile-first) ---------- */
+.primary-nav{
+  display:flex; justify-content:space-around; align-items:stretch;
+  height: var(--nav-h);
+  background: var(--bg-raised);
+  border-top: 1px solid var(--border-hairline);
+  position: sticky; bottom:0; z-index: 30;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-item{
+  flex:1;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap: 2px;
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: .01em;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.nav-item svg{ transition: transform var(--dur-fast) var(--ease-out); }
+.nav-item.is-active{ color: var(--accent); }
+.nav-item.is-active svg{ transform: translateY(-2px); }
+.nav-item:active svg{ transform: scale(.9); }
 
-  /* Section headers in bench/reserves */
-  .squad-section{padding:0 14px 10px;}
-  .squad-section-header{
-    display:flex;align-items:center;justify-content:space-between;
-    padding:10px 0 8px;border-bottom:1px solid var(--line);margin-bottom:8px;
-  }
-  .squad-section-header h3{
-    margin:0;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);
-    display:flex;align-items:center;gap:7px;
-  }
-  .squad-section-header h3 .badge{
-    background:var(--surface-2);border:1px solid var(--line);border-radius:6px;
-    font-size:11px;padding:2px 7px;color:var(--accent);font-weight:800;
-  }
+/* ---------- Section building blocks (used across modules) ---------- */
+.section{ margin-bottom: var(--sp-7); }
+.section__head{
+  display:flex; align-items:baseline; justify-content:space-between;
+  margin-bottom: var(--sp-3);
+}
+.section__title{
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  letter-spacing: .01em;
+  text-transform: uppercase;
+}
+.section__link{ font-size: var(--fs-sm); color: var(--accent); font-weight:600; }
 
-  /* Bench / reserve player cards */
-  .bench-player{
-    background:var(--surface);border:1px solid var(--line);border-radius:12px;
-    padding:10px 12px;display:flex;align-items:center;gap:10px;
-    cursor:grab;touch-action:none;transition:border-color .15s;
-    position:relative;
-  }
-  .bench-player:active{border-color:var(--accent);}
-  .bench-player.dragging{opacity:.6;cursor:grabbing;}
-  .bench-player.drag-over{border-color:var(--accent);background:rgba(43,213,118,.07);}
-  .bench-player .bp-num{
-    font-size:14px;font-weight:800;color:var(--accent);min-width:22px;text-align:center;flex:0 0 auto;
-  }
-  .bench-player .bp-info{flex:1;min-width:0;}
-  .bench-player .bp-info .bp-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .bench-player .bp-info .bp-sub{font-size:11px;color:var(--muted);margin-top:1px;display:flex;gap:6px;}
-  .bench-player .bp-pos{
-    font-size:11px;font-weight:800;background:var(--surface-2);border:1px solid var(--line);
-    border-radius:6px;padding:3px 7px;color:var(--text);flex:0 0 auto;
-  }
-  .bench-player .bp-acts{display:flex;gap:5px;flex:0 0 auto;}
-  .bench-player .bp-acts button{
-    width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);
-    color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;
-  }
-  .bench-player .bp-acts button svg{width:14px;height:14px;}
-  .bench-player .bp-acts button.danger{color:var(--danger);}
-  .bench-player .bp-avatar{
-    width:36px;height:36px;flex:0 0 36px;border-radius:9px;overflow:hidden;
-    background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
-  }
-  .bench-player .bp-avatar img{width:100%;height:100%;object-fit:cover;object-position:top center;}
-  .bench-player .bp-avatar svg{width:20px;height:20px;opacity:.4;color:var(--muted);}
+.grid{ display:grid; gap: var(--sp-4); }
+.grid--cards{ grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); }
+/* ---------- Icon button ---------- */
+.icon-btn{
+  width:38px; height:38px; border-radius: var(--r-md);
+  display:flex; align-items:center; justify-content:center;
+  color: var(--text-secondary);
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.icon-btn:hover{ background: var(--bg-surface-hi); color: var(--text-primary); }
 
-  /* Bench/reserve drop zone */
-  .bench-drop-zone{
-    min-height:52px;border:2px dashed var(--line);border-radius:12px;
-    display:flex;align-items:center;justify-content:center;
-    color:var(--muted);font-size:12px;font-weight:600;
-    transition:border-color .15s, background .15s;
-    margin-bottom:8px;
-  }
-  .bench-drop-zone.active{border-color:var(--accent);background:rgba(43,213,118,.07);color:var(--accent);}
+/* ---------- Buttons ---------- */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap: var(--sp-2);
+  height:40px; padding: 0 var(--sp-5);
+  border-radius: var(--r-pill);
+  font-weight:600; font-size: var(--fs-sm);
+  transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast), opacity var(--dur-fast);
+}
+.btn:active{ transform: scale(.97); }
+.btn--primary{ background: var(--accent); color: var(--text-on-accent); }
+.btn--primary:hover{ background: var(--accent-dim); }
+.btn--ghost{ background: var(--bg-surface); border: 1px solid var(--border-hairline); color: var(--text-primary); }
+.btn--ghost:hover{ background: var(--bg-surface-hi); }
+.btn--danger{ background: transparent; color: var(--brand-red); }
+.btn--sm{ height:32px; padding:0 var(--sp-4); font-size: var(--fs-xs); }
+.btn--block{ width:100%; }
 
-  /* Quick actions bar */
-  .quick-actions{
-    display:flex;gap:6px;overflow-x:auto;padding:10px 14px;
-    background:var(--bg-2);border-top:1px solid var(--line);
-    flex-shrink:0;
-  }
-  .quick-actions::-webkit-scrollbar{display:none;}
-  .qa-btn{
-    flex:0 0 auto;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);
-    color:var(--text);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:5px;
-  }
-  .qa-btn svg{width:14px;height:14px;}
-  .qa-btn.accent{border-color:rgba(43,213,118,.4);color:var(--accent);background:rgba(43,213,118,.1);}
+/* ---------- Card ---------- */
+.card{
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+}
+.card--hover{ transition: border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
+.card--hover:hover{ border-color: var(--accent-dim); transform: translateY(-2px); }
 
-  /* Save bar at bottom of pitch screen flex column */
-  .pitch-save-bar{
-    flex-shrink:0;
-    display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
-    background:var(--bg-2);border-top:1px solid var(--line);z-index:10;
-  }
+/* ---------- Match card (scoreboard) ---------- */
+.match-card{
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+  display:flex; flex-direction:column; gap: var(--sp-3);
+}
+.match-card__meta{
+  display:flex; align-items:center; justify-content:space-between;
+  font-size: var(--fs-2xs); color: var(--text-muted); text-transform:uppercase; letter-spacing:.04em;
+}
+.match-card__status{ display:flex; align-items:center; gap:6px; }
+.match-card__status.is-live{ color: var(--brand-red); font-weight:700; }
+.match-card__row{ display:flex; align-items:center; justify-content:space-between; gap: var(--sp-3); }
+.match-card__team{ display:flex; align-items:center; gap: var(--sp-3); flex:1; min-width:0; }
+.match-card__crest{
+  width:28px; height:28px; border-radius:50%;
+  background: var(--bg-surface-hi);
+  display:flex; align-items:center; justify-content:center;
+  font-family: var(--font-display); font-size: var(--fs-2xs); color: var(--text-secondary);
+  flex-shrink:0;
+}
+.match-card__team-name{ font-size: var(--fs-sm); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.match-card__score{
+  font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  font-size: var(--fs-lg); font-weight:600; min-width:2.4em; text-align:center;
+}
+.match-card__footer{
+  display:flex; align-items:center; justify-content:space-between;
+  border-top: 1px solid var(--border-hairline); padding-top: var(--sp-3);
+}
+.match-card__comp{ font-size: var(--fs-2xs); color: var(--text-muted); }
 
-  /* ============================================================
-     PHASE 2 — TACTICAL DRAWING
-  ============================================================ */
-  /* Draw mode toggle button in quick actions */
-  .qa-btn.draw-active{
-    background:rgba(239,74,90,.15);border-color:rgba(239,74,90,.5);color:var(--danger);
-  }
+/* ---------- Badge / pill / dot ---------- */
+.badge{
+  display:inline-flex; align-items:center; gap:4px;
+  font-size: var(--fs-2xs); font-weight:700; text-transform:uppercase; letter-spacing:.03em;
+  padding: 3px 8px; border-radius: var(--r-pill);
+  background: var(--bg-surface-hi); color: var(--text-secondary);
+}
+.badge--live{ background: rgba(226,86,75,.15); color: var(--brand-red); }
+.dot-live{
+  width:7px; height:7px; border-radius:50%; background: var(--brand-red);
+  animation: pulse-live 1.4s infinite var(--ease-out);
+}
+@keyframes pulse-live{
+  0%,100%{ opacity:1; box-shadow: 0 0 0 0 rgba(226,86,75,.5); }
+  50%{ opacity:.6; box-shadow: 0 0 0 5px rgba(226,86,75,0); }
+}
 
-  /* Drawing toolbar */
-  .draw-toolbar{
-    display:none;flex-shrink:0;
-    flex-direction:column;gap:0;background:var(--bg-2);border-bottom:1px solid var(--line);
-  }
-  .draw-toolbar.visible{display:flex;}
-  .draw-toolbar-row{
-    display:flex;align-items:center;gap:6px;padding:8px 12px;overflow-x:auto;
-  }
-  .draw-toolbar-row::-webkit-scrollbar{display:none;}
-  .draw-toolbar-row + .draw-toolbar-row{border-top:1px solid var(--line);}
+/* ---------- Favorite star toggle ---------- */
+.fav-toggle{ color: var(--text-muted); transition: color var(--dur-fast), transform var(--dur-fast); }
+.fav-toggle.is-active{ color: var(--accent); }
+.fav-toggle:active{ transform: scale(1.2); }
 
-  /* Tool buttons */
-  .tool-btn{
-    flex:0 0 auto;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);
-    background:var(--surface);color:var(--muted);display:flex;align-items:center;justify-content:center;
-    cursor:pointer;position:relative;
+/* ---------- Empty state ---------- */
+.empty-state{
+  display:flex; flex-direction:column; align-items:center; text-align:center;
+  gap: var(--sp-3); padding: var(--sp-9) var(--sp-4);
+  color: var(--text-secondary);
+}
+.empty-state svg{ color: var(--text-muted); }
+.empty-state h3{ font-family: var(--font-display); font-size: var(--fs-lg); color: var(--text-primary); text-transform:uppercase; }
+.empty-state p{ font-size: var(--fs-sm); max-width: 34ch; }
+
+/* ---------- Skeleton loading ---------- */
+.skeleton{
+  background: linear-gradient(100deg, var(--bg-surface) 30%, var(--bg-surface-hi) 50%, var(--bg-surface) 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s infinite linear;
+  border-radius: var(--r-md);
+}
+@keyframes shimmer{ from{ background-position: 150% 0; } to{ background-position: -50% 0; } }
+
+/* ---------- Toast ---------- */
+.toast-host{
+  position: fixed; left:50%; bottom: calc(var(--nav-h) + var(--sp-4));
+  transform: translateX(-50%);
+  display:flex; flex-direction:column; gap: var(--sp-2);
+  z-index: 100; width: min(92vw, 420px);
+}
+.toast{
+  background: var(--bg-surface-hi);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--r-md);
+  padding: var(--sp-3) var(--sp-4);
+  font-size: var(--fs-sm);
+  box-shadow: var(--shadow-md);
+  animation: toast-in var(--dur-med) var(--ease-out);
+}
+@keyframes toast-in{ from{ opacity:0; transform: translateY(8px); } to{ opacity:1; transform: translateY(0); } }
+
+/* ---------- Form controls (settings, notes) ---------- */
+.field{ display:flex; flex-direction:column; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+.field label{ font-size: var(--fs-sm); font-weight:600; color: var(--text-secondary); }
+.field select, .field input[type="text"], .field textarea{
+  background: var(--bg-surface); border:1px solid var(--border-hairline);
+  border-radius: var(--r-md); padding: var(--sp-3); font-size: var(--fs-sm); color: var(--text-primary);
+}
+.switch-row{
+  display:flex; align-items:center; justify-content:space-between;
+  padding: var(--sp-3) 0; border-bottom: 1px solid var(--border-hairline);
+}
+.switch{ position:relative; width:44px; height:26px; border-radius:var(--r-pill); background: var(--bg-surface-hi); border:1px solid var(--border-hairline); flex-shrink:0; }
+.switch::after{
+  content:''; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%;
+  background: var(--text-muted); transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast);
+}
+.switch.is-on{ background: rgba(232,185,74,.25); border-color: var(--accent-dim); }
+.switch.is-on::after{ transform: translateX(18px); background: var(--accent); }
+
+/* ---------- Tab strip (used in Matches / Compare) ---------- */
+.tab-strip{ display:flex; gap: var(--sp-2); overflow-x:auto; padding-bottom: var(--sp-2); margin-bottom: var(--sp-4); scrollbar-width:none; }
+.tab-strip::-webkit-scrollbar{ display:none; }
+.tab{
+  flex-shrink:0; padding: var(--sp-2) var(--sp-4); border-radius: var(--r-pill);
+  font-size: var(--fs-sm); font-weight:600; color: var(--text-secondary);
+  background: var(--bg-surface); border:1px solid var(--border-hairline);
+}
+.tab.is-active{ background: var(--accent); color: var(--text-on-accent); border-color: transparent; }
+
+/* ---------- Hero (home) ---------- */
+.hero{
+  border-radius: var(--r-lg);
+  padding: var(--sp-6);
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(232,185,74,.12), transparent 60%),
+    linear-gradient(160deg, var(--bg-surface), var(--bg-raised));
+  border: 1px solid var(--border-hairline);
+  margin-bottom: var(--sp-7);
+}
+.hero__eyebrow{ font-size: var(--fs-xs); color: var(--accent); font-weight:700; text-transform:uppercase; letter-spacing:.08em; }
+.hero__title{ font-family: var(--font-display); font-size: var(--fs-3xl); line-height:1.1; margin: var(--sp-2) 0 var(--sp-3); }
+.hero__sub{ color: var(--text-secondary); font-size: var(--fs-sm); max-width: 52ch; }
+.ticker{
+  display:flex; align-items:stretch;
+  height: var(--ticker-h);
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-hairline);
+  overflow: hidden;
+  position: sticky; top: var(--header-h); z-index: 20;
+}
+.ticker__label{
+  flex-shrink:0;
+  display:flex; align-items:center; gap:6px;
+  padding: 0 var(--sp-4);
+  font-family: var(--font-display);
+  font-size: var(--fs-xs);
+  letter-spacing:.08em;
+  color: var(--brand-red);
+  background: var(--bg-raised);
+  border-right: 1px solid var(--border-hairline);
+}
+.ticker__track-wrap{ flex:1; overflow:hidden; position:relative; }
+.ticker__track{
+  display:flex; align-items:center; gap: var(--sp-7);
+  height:100%;
+  white-space:nowrap;
+  width: max-content;
+  animation: ticker-scroll 32s linear infinite;
+  padding-right: var(--sp-7);
+}
+.ticker:hover .ticker__track{ animation-play-state: paused; }
+
+.ticker__item{
+  display:inline-flex; align-items:center; gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+.ticker__item strong{ color: var(--text-primary); font-weight:600; }
+.ticker__item .tk-score{
+  font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--accent); font-weight:600;
+}
+.ticker__item--placeholder{ color: var(--text-muted); font-style: italic; }
+.ticker__item--live .tk-score{ color: var(--brand-red); }
+
+@keyframes ticker-scroll{
+  from{ transform: translateX(0); }
+  to{ transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .ticker__track{ animation: none; overflow-x:auto; }
+}
+/* ============================================================
+   Breakpoints
+   - < 600px   : phone (default styles above)
+   - >= 600px  : tablet — nav can stay bottom, content gets breathing room
+   - >= 960px  : desktop — side rail nav, multi-column grids
+   - >= 1600px + coarse pointer/TV : 10-foot UI adjustments
+   ============================================================ */
+
+@media (min-width: 600px){
+  .grid--cards{ grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); }
+  .hero__title{ font-size: 2.5rem; }
+}
+
+@media (min-width: 960px){
+  .app-shell{
+    grid-template-columns: 84px 1fr;
+    grid-template-rows: var(--header-h) var(--ticker-h) 1fr;
+    grid-template-areas:
+      "header header"
+      "ticker ticker"
+      "nav    main";
   }
-  .tool-btn svg{width:18px;height:18px;}
-  .tool-btn.sel{background:var(--accent);color:#04130a;border-color:var(--accent);}
-  .tool-btn.danger-sel{background:var(--danger);color:#fff;border-color:var(--danger);}
-  .tool-btn.undo-btn{color:var(--text);}
-  .tool-btn.clear-btn{color:var(--danger);}
+  .app-header{ grid-area: header; }
+  .ticker{ grid-area: ticker; top:0; }
+  .view-root{ grid-area: main; padding: var(--sp-7) var(--sp-8); }
 
-  /* Color swatches */
-  .color-swatch{
-    flex:0 0 auto;width:28px;height:28px;border-radius:50%;cursor:pointer;
-    border:2px solid transparent;transition:transform .12s;
+  .primary-nav{
+    grid-area: nav;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: var(--sp-3);
+    height: auto;
+    padding-top: var(--sp-6);
+    border-top: none;
+    border-right: 1px solid var(--border-hairline);
+    position: sticky; top: calc(var(--header-h) + var(--ticker-h));
+    height: calc(100dvh - var(--header-h) - var(--ticker-h));
   }
-  .color-swatch.sel{border-color:#fff;transform:scale(1.2);}
+  .nav-item{ flex:none; padding: var(--sp-3) 0; }
 
-  /* Size pills */
-  .size-pill{
-    flex:0 0 auto;padding:6px 12px;border-radius:8px;border:1px solid var(--line);
-    background:var(--surface);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;
+  .app-header__search{ max-width: 560px; }
+}
+
+@media (min-width: 1280px){
+  .grid--cards{ grid-template-columns: repeat(auto-fill, minmax(300px,1fr)); }
+}
+
+/* Android TV / large-screen, coarse pointer (10-foot UI):
+   bigger touch targets, stronger focus rings for D-pad navigation */
+@media (min-width: 1600px) and (pointer:coarse){
+  :root{ --fs-md: 1.15rem; --fs-sm: 1rem; --nav-h: 84px; }
+  .nav-item{ font-size: var(--fs-sm); gap: 6px; }
+  .icon-btn{ width:48px; height:48px; }
+  input:focus-visible,button:focus-visible,[tabindex]:focus-visible{
+    outline-width: 3px; outline-offset: 4px;
   }
-  .size-pill.sel{background:var(--accent);color:#04130a;border-color:var(--accent);}
+}
 
-  /* Label: small section title in toolbar */
-  .tb-label{
-    font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;
-    letter-spacing:.5px;flex:0 0 auto;white-space:nowrap;
-  }
-  .tb-sep{width:1px;height:28px;background:var(--line);flex:0 0 auto;margin:0 2px;}
+/* Print / very narrow fallback */
+@media (max-width: 340px){
+  .app-header__search{ display:none; }
+}
 
-  /* Canvas overlay on pitch */
-  #drawCanvas{
-    position:absolute;inset:0;z-index:3;
-    border-radius:12px;
-    display:none;
-    touch-action:none;
-    cursor:crosshair;
-  }
-  #drawCanvas.active{display:block;}
-
-  /* toast */
-  #toast{
-    position:fixed;left:50%;bottom:calc(var(--nav-h) + 20px);transform:translateX(-50%) translateY(20px);
-    background:var(--surface-2);color:var(--text);padding:12px 18px;border-radius:12px;border:1px solid var(--line);
-    font-size:14px;font-weight:600;z-index:100;opacity:0;pointer-events:none;transition:all .25s ease;box-shadow:0 8px 24px rgba(0,0,0,.5);
-  }
-  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
-
-  .tag{font-size:11px;background:var(--surface-2);border:1px solid var(--line);padding:3px 8px;border-radius:7px;color:var(--muted);font-weight:700;}
-  .tag.accent{color:var(--accent);border-color:rgba(43,213,118,.4);background:rgba(43,213,118,.1);}
-  select.field-inline{width:auto;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:14px;}
-
-  /* Player photo avatar */
-  .player-avatar{
-    width:42px;height:42px;flex:0 0 auto;border-radius:11px;overflow:hidden;
-    background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
-  }
-  .player-avatar img{width:100%;height:100%;object-fit:cover;object-position:top center;}
-  .player-avatar svg{width:26px;height:26px;opacity:.45;color:var(--muted);}
-
-  /* Position group headers in squad detail */
-  .squad-total{font-size:13px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-bottom:14px;}
-  .pos-group{margin-bottom:20px;}
-  .pos-group-header{
-    display:flex;align-items:center;justify-content:space-between;
-    margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--line);
-  }
-  .pos-group-header span:first-child{font-size:14px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;}
-  .pos-group-count{font-size:12px;font-weight:700;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--muted);}
-
-  /* Photo upload in player sheet */
-  .photo-upload-row{display:flex;gap:12px;align-items:center;margin-top:4px;}
-  .photo-thumb{width:64px;height:64px;flex:0 0 64px;border-radius:12px;overflow:hidden;
-    background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;}
-  .photo-thumb img{width:100%;height:100%;object-fit:cover;object-position:top center;}
-  .photo-thumb svg{width:32px;height:32px;opacity:.4;color:var(--muted);}
-  .photo-inputs{flex:1;display:flex;flex-direction:column;gap:4px;}
-  .upload-label{font-size:13px;padding:8px 12px;border-radius:8px;}
-
-  /* Move player sheet */
-  .move-btn{
-    background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;
-    display:flex;align-items:center;gap:12px;cursor:pointer;margin-bottom:10px;
-  }
-  .move-btn:active{border-color:var(--accent);}
-  .move-btn .move-ico{width:40px;height:40px;border-radius:10px;background:rgba(43,213,118,.1);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:0 0 auto;}
-  .move-btn .move-ico svg{width:22px;height:22px;}
-  .move-btn .move-info{flex:1;}
-  .move-btn .move-info strong{font-size:15px;font-weight:700;display:block;}
-  .move-btn .move-info span{font-size:12px;color:var(--muted);}
 </style>
 </head>
 <body>
-<div id="app">
-  <header class="app-header" id="header">
-    <button class="back" id="backBtn" aria-label="Go back">‹</button>
-    <span class="logo-dot" id="logoDot"></span>
-    <h1 id="title">Tactical Lab</h1>
-    <button class="header-action" id="headerAction" style="display:none"></button>
+
+<!-- App shell: everything the router leaves untouched lives here -->
+<div id="app-shell" class="app-shell">
+
+  <!-- ============ TOP APP BAR ============ -->
+  <header class="app-header" role="banner">
+    <div class="app-header__brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26"><use href="#icon-ball"></use></svg>
+      </span>
+      <span class="brand-word">Kora<em>Hub</em></span>
+    </div>
+
+    <div class="app-header__search">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#icon-search"></use></svg>
+      <input id="global-search" type="search" placeholder="Search teams, players, competitions…" autocomplete="off">
+    </div>
+
+    <div class="app-header__actions">
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle theme" title="Toggle theme">
+        <svg viewBox="0 0 24 24" width="20" height="20"><use href="#icon-theme"></use></svg>
+      </button>
+      <button id="nav-settings-btn" class="icon-btn" type="button" aria-label="Settings" title="Settings" data-route="settings">
+        <svg viewBox="0 0 24 24" width="20" height="20"><use href="#icon-gear"></use></svg>
+      </button>
+    </div>
   </header>
 
-  <div class="screen-wrap" id="screenWrap"></div>
+  <!-- ============ LIVE TICKER (signature element) ============ -->
+  <div class="ticker" id="live-ticker" aria-label="Live scores ticker">
+    <div class="ticker__label">
+      <span class="dot-live" aria-hidden="true"></span> LIVE
+    </div>
+    <div class="ticker__track-wrap">
+      <div class="ticker__track" id="ticker-track">
+        <span class="ticker__item ticker__item--placeholder">Loading live scores…</span>
+      </div>
+    </div>
+  </div>
 
-  <nav class="bottom-nav" id="bottomNav">
-    <button class="nav-btn active" data-nav="home" aria-label="Home">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
-      Home
+  <!-- ============ MAIN CONTENT (router target) ============ -->
+  <main id="view-root" class="view-root" role="main" aria-live="polite">
+    <!-- Views are rendered here by router.js -->
+  </main>
+
+  <!-- ============ PRIMARY NAVIGATION ============ -->
+  <nav class="primary-nav" role="navigation" aria-label="Primary">
+    <button class="nav-item" data-route="home" aria-current="page">
+      <svg viewBox="0 0 24 24" width="22" height="22"><use href="#icon-home"></use></svg>
+      <span>Home</span>
     </button>
-    <button class="nav-btn" data-nav="players" aria-label="Players">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="3"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><path d="M16 3.5a3 3 0 0 1 0 6"/><path d="M21 21v-1a6 6 0 0 0-4-5.6"/></svg>
-      Players
+    <button class="nav-item" data-route="matches">
+      <svg viewBox="0 0 24 24" width="22" height="22"><use href="#icon-matches"></use></svg>
+      <span>Matches</span>
     </button>
-    <button class="nav-btn" data-nav="squads" aria-label="Squads">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/></svg>
-      Squads
+    <button class="nav-item" data-route="favorites">
+      <svg viewBox="0 0 24 24" width="22" height="22"><use href="#icon-star"></use></svg>
+      <span>Favorites</span>
     </button>
-    <button class="nav-btn" data-nav="lineups" aria-label="Lineups">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 9h18M3 15h18"/></svg>
-      Lineups
+    <button class="nav-item" data-route="tactics">
+      <svg viewBox="0 0 24 24" width="22" height="22"><use href="#icon-pitch"></use></svg>
+      <span>Tactics</span>
+    </button>
+    <button class="nav-item" data-route="compare">
+      <svg viewBox="0 0 24 24" width="22" height="22"><use href="#icon-compare"></use></svg>
+      <span>Compare</span>
+    </button>
+    <button class="nav-item" data-route="settings">
+      <svg viewBox="0 0 24 24" width="22" height="22"><use href="#icon-gear"></use></svg>
+      <span>Settings</span>
     </button>
   </nav>
 </div>
 
-<div class="sheet-overlay" id="sheetOverlay"><div class="sheet" id="sheet"></div></div>
-<div id="toast"></div>
+<!-- Toast host -->
+<div id="toast-host" class="toast-host" aria-live="assertive"></div>
 
+<!-- ============ ICON SPRITE ============ -->
+<svg style="display:none">
+  <defs>
+    <symbol id="icon-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 7l3.5 2.5-1.3 4.2h-4.4L8.5 9.5 12 7z" fill="currentColor"/><path d="M12 2.5v4.5M4 9l3.2 2M20 9l-3.2 2M8 20.5l1.4-4.3M16 20.5l-1.4-4.3" stroke="currentColor" stroke-width="1.2" fill="none"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="16" y1="16" x2="21" y2="21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="icon-theme" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.3 0-.6-.05-.9A6.5 6.5 0 0 1 12 3z" fill="currentColor"/></symbol>
+    <symbol id="icon-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.6M12 18.9v2.6M4.2 12H1.6M22.4 12h-2.6M6 6l-1.8-1.8M19.8 19.8L18 18M18 6l1.8-1.8M4.2 19.8L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="icon-home" viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9.5h12V10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-matches" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><line x1="4" y1="10" x2="20" y2="10" stroke="currentColor" stroke-width="1.7"/><line x1="8" y1="3" x2="8" y2="7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="16" y1="3" x2="16" y2="7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="icon-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.2 5.9-.8L12 3.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-pitch" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="icon-compare" viewBox="0 0 24 24"><path d="M7 4v13M17 20V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3.5 8 7 4.2 10.5 8M20.5 16 17 19.8 13.5 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-heart" viewBox="0 0 24 24"><path d="M12 20.2S3.6 14.9 3.6 9.1a4.6 4.6 0 0 1 8.4-2.5 4.6 4.6 0 0 1 8.4 2.5c0 5.8-8.4 11.1-8.4 11.1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- ============ APP SCRIPTS (order matters: services -> state -> modules -> router -> app) ============ -->
 <script>
-"use strict";
+/**
+ * sample-data.js
+ * ---------------
+ * Bundled demo dataset. This exists so KoraHub is fully browsable offline,
+ * on first run before an API key is configured, or if a live request
+ * fails. api.service.js always tries the real API first and only falls
+ * back to this data — it is never a substitute for a working integration.
+ */
+(function (KH) {
+  'use strict';
 
-/* ============================== DATA LAYER ============================== */
-const DB = {
-  players: [],
-  squads: [],
-  lineups: [],
-  load(){
-    try{ this.players = JSON.parse(localStorage.getItem('tl_players')) || []; }catch(e){ this.players=[]; }
-    try{ this.squads  = JSON.parse(localStorage.getItem('tl_squads'))  || []; }catch(e){ this.squads=[]; }
-    try{ this.lineups = JSON.parse(localStorage.getItem('tl_lineups')) || []; }catch(e){ this.lineups=[]; }
-  },
-  savePlayers(){ localStorage.setItem('tl_players', JSON.stringify(this.players)); },
-  saveSquads(){ localStorage.setItem('tl_squads', JSON.stringify(this.squads)); },
-  saveLineups(){ localStorage.setItem('tl_lineups', JSON.stringify(this.lineups)); },
-  uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
-};
+  const now = new Date();
+  const iso = (mins) => new Date(now.getTime() + mins * 60000).toISOString();
 
-const POSITIONS = ["GK","CB","LB","RB","DM","CM","AM","LW","RW","ST"];
+  KH.SAMPLE = {
+    matches: [
+      {
+        id: 'demo-1', competition: 'Premier League', status: 'IN_PLAY', minute: 63,
+        utcDate: iso(-63),
+        home: { id: 't1', name: 'Arsenal', tla: 'ARS' },
+        away: { id: 't2', name: 'Liverpool', tla: 'LIV' },
+        score: { home: 2, away: 1 },
+      },
+      {
+        id: 'demo-2', competition: 'La Liga', status: 'IN_PLAY', minute: 28,
+        utcDate: iso(-28),
+        home: { id: 't3', name: 'Real Madrid', tla: 'RMA' },
+        away: { id: 't4', name: 'Barcelona', tla: 'BAR' },
+        score: { home: 1, away: 1 },
+      },
+      {
+        id: 'demo-3', competition: 'Serie A', status: 'SCHEDULED',
+        utcDate: iso(180),
+        home: { id: 't5', name: 'Inter Milan', tla: 'INT' },
+        away: { id: 't6', name: 'AC Milan', tla: 'ACM' },
+        score: { home: null, away: null },
+      },
+      {
+        id: 'demo-4', competition: 'Bundesliga', status: 'FINISHED',
+        utcDate: iso(-240),
+        home: { id: 't7', name: 'Bayern Munich', tla: 'BAY' },
+        away: { id: 't8', name: 'Dortmund', tla: 'BVB' },
+        score: { home: 3, away: 0 },
+      },
+      {
+        id: 'demo-5', competition: 'Ligue 1', status: 'SCHEDULED',
+        utcDate: iso(1440),
+        home: { id: 't9', name: 'PSG', tla: 'PSG' },
+        away: { id: 't10', name: 'Marseille', tla: 'OM' },
+        score: { home: null, away: null },
+      },
+      {
+        id: 'demo-6', competition: 'Premier League', status: 'SCHEDULED',
+        utcDate: iso(2880),
+        home: { id: 't11', name: 'Manchester City', tla: 'MCI' },
+        away: { id: 't12', name: 'Chelsea', tla: 'CHE' },
+        score: { home: null, away: null },
+      },
+    ],
 
-/* ============================== PRESET DATABASES ============================== */
-const PRESET_DATABASES = [
-{
-  "name": "Algeria World Cup 2026",
-  "version": "1.0",
-  "players": [
-    {"name":"Luca Zidane","position":"GK","age":28,"nationality":"Algeria","club":"Granada","shirtNumber":null,"wiki":"Luca_Zidane"},
-    {"name":"Oussama Benbot","position":"GK","age":31,"nationality":"Algeria","club":"USM Alger","shirtNumber":null,"wiki":null},
-    {"name":"Melvin Mastil","position":"GK","age":26,"nationality":"Algeria","club":"Stade Nyonnais","shirtNumber":null,"wiki":null},
-    {"name":"Aissa Mandi","position":"CB","age":34,"nationality":"Algeria","club":"Lille","shirtNumber":null,"wiki":"A\u00efssa_Mandi"},
-    {"name":"Achref Abada","position":"CB","age":26,"nationality":"Algeria","club":"USM Alger","shirtNumber":null,"wiki":null},
-    {"name":"Mohamed Amine Tougai","position":"CB","age":26,"nationality":"Algeria","club":"Esp\u00e9rance de Tunis","shirtNumber":null,"wiki":null},
-    {"name":"Zineddine Belaid","position":"CB","age":27,"nationality":"Algeria","club":"JS Kabylie","shirtNumber":null,"wiki":null},
-    {"name":"Jaouen Hadjam","position":"LB","age":23,"nationality":"Algeria","club":"Young Boys","shirtNumber":null,"wiki":"Jaouen_Hadjam"},
-    {"name":"Rayan Ait-Nouri","position":"LB","age":24,"nationality":"Algeria","club":"Manchester City","shirtNumber":null,"wiki":"Rayan_A\u00eft-Nouri"},
-    {"name":"Rafik Belghali","position":"RB","age":23,"nationality":"Algeria","club":"Hellas Verona","shirtNumber":null,"wiki":null},
-    {"name":"Ramy Bensebaini","position":"LB","age":31,"nationality":"Algeria","club":"Borussia Dortmund","shirtNumber":null,"wiki":"Ramy_Bensebaini"},
-    {"name":"Samir Chergui","position":"CB","age":27,"nationality":"Algeria","club":"Paris FC","shirtNumber":null,"wiki":null},
-    {"name":"Ramiz Zerrouki","position":"DM","age":28,"nationality":"Algeria","club":"Twente","shirtNumber":null,"wiki":"Ramiz_Zerrouki"},
-    {"name":"Houssem Aouar","position":"CM","age":27,"nationality":"Algeria","club":"Al-Ittihad","shirtNumber":null,"wiki":"Houssem_Aouar"},
-    {"name":"Fares Chaibi","position":"AM","age":23,"nationality":"Algeria","club":"Eintracht Frankfurt","shirtNumber":null,"wiki":"Far\u00e8s_Cha\u00efbi"},
-    {"name":"Hicham Boudaoui","position":"CM","age":26,"nationality":"Algeria","club":"Nice","shirtNumber":null,"wiki":"Hicham_Boudaoui"},
-    {"name":"Nabil Bentaleb","position":"CM","age":31,"nationality":"Algeria","club":"Lille","shirtNumber":null,"wiki":"Nabil_Bentaleb"},
-    {"name":"Ibrahim Maza","position":"AM","age":20,"nationality":"Algeria","club":"Bayer Leverkusen","shirtNumber":null,"wiki":"Ibrahim_Maza"},
-    {"name":"Yacine Titraoui","position":"CM","age":22,"nationality":"Algeria","club":"Charleroi","shirtNumber":null,"wiki":null},
-    {"name":"Riyad Mahrez","position":"RW","age":35,"nationality":"Algeria","club":"Al-Ahli","shirtNumber":null,"wiki":"Riyad_Mahrez"},
-    {"name":"Amine Gouiri","position":"ST","age":26,"nationality":"Algeria","club":"Marseille","shirtNumber":null,"wiki":"Amine_Gouiri"},
-    {"name":"Anis Hadj Moussa","position":"RW","age":24,"nationality":"Algeria","club":"Feyenoord","shirtNumber":null,"wiki":"Anis_Hadj_Moussa"},
-    {"name":"Nadhir Benbouali","position":"ST","age":26,"nationality":"Algeria","club":"Gy\u0151ri ETO","shirtNumber":null,"wiki":null},
-    {"name":"Mohamed Amine Amoura","position":"ST","age":26,"nationality":"Algeria","club":"VfL Wolfsburg","shirtNumber":null,"wiki":"Mohamed_Amine_Amoura"},
-    {"name":"Adil Boulbina","position":"LW","age":23,"nationality":"Algeria","club":"Al-Duhail","shirtNumber":null,"wiki":null},
-    {"name":"Fares Ghedjemis","position":"RW","age":23,"nationality":"Algeria","club":"Frosinone","shirtNumber":null,"wiki":"Far\u00e8s_Ghedjemis"}
-  ]
-}
-];
+    standings: {
+      'Premier League': [
+        { pos: 1, team: 'Manchester City', p: 30, w: 22, d: 5, l: 3, pts: 71 },
+        { pos: 2, team: 'Arsenal', p: 30, w: 21, d: 6, l: 3, pts: 69 },
+        { pos: 3, team: 'Liverpool', p: 30, w: 20, d: 7, l: 3, pts: 67 },
+        { pos: 4, team: 'Aston Villa', p: 30, w: 18, d: 6, l: 6, pts: 60 },
+      ],
+    },
 
-/* Countries */
-const COUNTRIES = ["Afghanistan","Albania","Algeria","Andorra","Angola","Antigua and Barbuda","Argentina","Armenia","Australia","Austria","Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados","Belarus","Belgium","Belize","Benin","Bhutan","Bolivia","Bosnia and Herzegovina","Botswana","Brazil","Brunei","Bulgaria","Burkina Faso","Burundi","Cambodia","Cameroon","Canada","Cape Verde","Central African Republic","Chad","Chile","China","Colombia","Comoros","Congo","Costa Rica","Croatia","Cuba","Cyprus","Czechia","Democratic Republic of the Congo","Denmark","Djibouti","Dominica","Dominican Republic","Ecuador","Egypt","El Salvador","England","Equatorial Guinea","Eritrea","Estonia","Eswatini","Ethiopia","Fiji","Finland","France","Gabon","Gambia","Georgia","Germany","Ghana","Greece","Grenada","Guatemala","Guinea","Guinea-Bissau","Guyana","Haiti","Honduras","Hungary","Iceland","India","Indonesia","Iran","Iraq","Ireland","Italy","Ivory Coast","Jamaica","Japan","Jordan","Kazakhstan","Kenya","Kiribati","Kosovo","Kuwait","Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho","Liberia","Libya","Liechtenstein","Lithuania","Luxembourg","Madagascar","Malawi","Malaysia","Maldives","Mali","Malta","Marshall Islands","Mauritania","Mauritius","Mexico","Micronesia","Moldova","Monaco","Mongolia","Montenegro","Morocco","Mozambique","Myanmar","Namibia","Nauru","Nepal","Netherlands","New Zealand","Nicaragua","Niger","Nigeria","North Korea","North Macedonia","Northern Ireland","Norway","Oman","Pakistan","Palau","Palestine","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Poland","Portugal","Qatar","Romania","Russia","Rwanda","Saint Kitts and Nevis","Saint Lucia","Saint Vincent and the Grenadines","Samoa","San Marino","Sao Tome and Principe","Saudi Arabia","Scotland","Senegal","Serbia","Seychelles","Sierra Leone","Singapore","Slovakia","Slovenia","Solomon Islands","Somalia","South Africa","South Korea","South Sudan","Spain","Sri Lanka","Sudan","Suriname","Sweden","Switzerland","Syria","Taiwan","Tajikistan","Tanzania","Thailand","Timor-Leste","Togo","Tonga","Trinidad and Tobago","Tunisia","Turkey","Turkmenistan","Tuvalu","Uganda","Ukraine","United Arab Emirates","United States","Uruguay","Uzbekistan","Vanuatu","Vatican City","Venezuela","Vietnam","Wales","Yemen","Zambia","Zimbabwe"].sort((a,b)=>a.localeCompare(b));
-
-/* Formations */
-const FORMATIONS = {
-  "4-3-3":[
-    {x:50,y:91,role:"GK"},
-    {x:16,y:73,role:"LB"},{x:38,y:77,role:"CB"},{x:62,y:77,role:"CB"},{x:84,y:73,role:"RB"},
-    {x:26,y:52,role:"CM"},{x:50,y:50,role:"CM"},{x:74,y:52,role:"CM"},
-    {x:20,y:24,role:"LW"},{x:50,y:19,role:"ST"},{x:80,y:24,role:"RW"}
-  ],
-  "4-2-3-1":[
-    {x:50,y:91,role:"GK"},
-    {x:16,y:74,role:"LB"},{x:38,y:78,role:"CB"},{x:62,y:78,role:"CB"},{x:84,y:74,role:"RB"},
-    {x:35,y:59,role:"DM"},{x:65,y:59,role:"DM"},
-    {x:21,y:39,role:"LW"},{x:50,y:36,role:"AM"},{x:79,y:39,role:"RW"},
-    {x:50,y:18,role:"ST"}
-  ],
-  "4-4-2":[
-    {x:50,y:91,role:"GK"},
-    {x:16,y:73,role:"LB"},{x:38,y:77,role:"CB"},{x:62,y:77,role:"CB"},{x:84,y:73,role:"RB"},
-    {x:16,y:49,role:"LW"},{x:39,y:51,role:"CM"},{x:61,y:51,role:"CM"},{x:84,y:49,role:"RW"},
-    {x:36,y:21,role:"ST"},{x:64,y:21,role:"ST"}
-  ],
-  "3-5-2":[
-    {x:50,y:91,role:"GK"},
-    {x:26,y:75,role:"CB"},{x:50,y:78,role:"CB"},{x:74,y:75,role:"CB"},
-    {x:12,y:53,role:"LB"},{x:33,y:50,role:"CM"},{x:50,y:56,role:"DM"},{x:67,y:50,role:"CM"},{x:88,y:53,role:"RB"},
-    {x:38,y:21,role:"ST"},{x:62,y:21,role:"ST"}
-  ],
-  "4-5-1":[
-    {x:50,y:91,role:"GK"},
-    {x:16,y:74,role:"LB"},{x:38,y:78,role:"CB"},{x:62,y:78,role:"CB"},{x:84,y:74,role:"RB"},
-    {x:12,y:50,role:"LW"},{x:31,y:53,role:"CM"},{x:50,y:55,role:"CM"},{x:69,y:53,role:"CM"},{x:88,y:50,role:"RW"},
-    {x:50,y:18,role:"ST"}
-  ],
-  "3-4-3":[
-    {x:50,y:91,role:"GK"},
-    {x:26,y:75,role:"CB"},{x:50,y:79,role:"CB"},{x:74,y:75,role:"CB"},
-    {x:14,y:54,role:"LB"},{x:38,y:56,role:"CM"},{x:62,y:56,role:"CM"},{x:86,y:54,role:"RB"},
-    {x:20,y:24,role:"LW"},{x:50,y:19,role:"ST"},{x:80,y:24,role:"RW"}
-  ],
-  "5-3-2":[
-    {x:50,y:91,role:"GK"},
-    {x:9,y:72,role:"LB"},{x:26,y:76,role:"CB"},{x:50,y:79,role:"CB"},{x:74,y:76,role:"CB"},{x:91,y:72,role:"RB"},
-    {x:26,y:50,role:"CM"},{x:50,y:53,role:"CM"},{x:74,y:50,role:"CM"},
-    {x:36,y:21,role:"ST"},{x:64,y:21,role:"ST"}
-  ]
-};
-const FORMATION_NAMES = Object.keys(FORMATIONS);
-
-/* ============================== APP STATE ============================== */
-const State = {
-  current:"home",
-  history:[],
-  playerSearch:"",
-  _squadId:null,
-  // builder: matchday squad working state
-  // {id?, name, formation, source, squadId,
-  //  xi:[id,...],        // starting XI (max 11)
-  //  bench:[id,...],     // bench subs
-  //  reserves:[id,...],  // unused/reserves
-  //  positions:{id:{x,y},...} }
-  builder:null,
-};
-
-/* ============================== HELPERS ============================== */
-const $ = sel => document.querySelector(sel);
-const wrap = document.getElementById('screenWrap');
-
-function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function playerById(id){ return DB.players.find(p=>p.id===id); }
-function squadById(id){ return DB.squads.find(s=>s.id===id); }
-function lineupById(id){ return DB.lineups.find(l=>l.id===id); }
-function fmtDate(ts){ const d=new Date(ts); return d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}); }
-
-function toast(msg){
-  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
-  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2100);
-}
-
-/* ============================== NAVIGATION ============================== */
-const NAV_SCREENS = ["home","players","squads","lineups"];
-
-function go(screen, opts={}){
-  if(opts.push!==false && State.current!==screen){ State.history.push(State.current); }
-  State.current = screen;
-  render();
-}
-function back(){
-  if(State.history.length){ State.current = State.history.pop(); render(); }
-  else { State.current="home"; render(); }
-}
-
-document.getElementById('backBtn').addEventListener('click', back);
-document.querySelectorAll('.nav-btn').forEach(btn=>{
-  btn.addEventListener('click',()=>{ State.history=[]; go(btn.dataset.nav, {push:false}); });
-});
-
-/* ============================== RENDER ROUTER ============================== */
-const HEADER = {
-  home:{title:"Tactical Lab", back:false, nav:true},
-  players:{title:"Players", back:false, nav:true},
-  squads:{title:"Squads", back:false, nav:true},
-  lineups:{title:"Lineups", back:false, nav:true},
-  squadDetail:{title:"Squad", back:true, nav:true},
-  lineupSelectXI:{title:"Select Matchday Squad", back:true, nav:false},
-  pitch:{title:"Matchday Squad", back:true, nav:false},
-};
-
-function render(){
-  const conf = HEADER[State.current] || HEADER.home;
-  const header = document.getElementById('header');
-  document.getElementById('title').textContent =
-    (State.current==='pitch' && State.builder) ? (State.builder.name||'Matchday Squad') :
-    (State.current==='squadDetail' && State._squadId) ? (squadById(State._squadId)?.name||'Squad') : conf.title;
-  header.classList.toggle('has-back', !!conf.back);
-  document.getElementById('logoDot').style.display = conf.back ? 'none':'inline-block';
-  document.getElementById('bottomNav').classList.toggle('hidden', !conf.nav);
-
-  const ha = document.getElementById('headerAction');
-  ha.style.display='none'; ha.onclick=null;
-  if(State.current==='players'){ ha.style.display='block'; ha.textContent='+ Add'; ha.onclick=()=>openPlayerSheet(); }
-  if(State.current==='squads'){ ha.style.display='block'; ha.textContent='+ New'; ha.onclick=()=>openSquadSheet(); }
-
-  document.querySelectorAll('.nav-btn').forEach(b=>{
-    let active=false;
-    if(b.dataset.nav==='squads') active = ['squads','squadDetail'].includes(State.current);
-    else active = b.dataset.nav===State.current;
-    b.classList.toggle('active',active);
-  });
-
-  const renderers = {
-    home:renderHome, players:renderPlayers, squads:renderSquads, lineups:renderLineups,
-    squadDetail:renderSquadDetail, lineupSelectXI:renderLineupSelectXI, pitch:renderPitch
+    teams: [
+      { id: 't1', name: 'Arsenal', country: 'England', founded: 1886 },
+      { id: 't2', name: 'Liverpool', country: 'England', founded: 1892 },
+      { id: 't3', name: 'Real Madrid', country: 'Spain', founded: 1902 },
+      { id: 't4', name: 'Barcelona', country: 'Spain', founded: 1899 },
+    ],
   };
-  const html = (renderers[State.current]||renderHome)();
-  const extraCls = State.current==='pitch' ? 'pitch-wrap' : (conf.nav?'':'no-nav');
-  wrap.innerHTML = `<section class="screen active ${extraCls}">${html}</section>`;
-  const after = afterRender[State.current];
-  if(after) after();
-}
+})(window.KH = window.KH || {});
+/**
+ * dom.js — tiny DOM helpers, no framework needed.
+ * Exposed on window.KH.dom
+ */
+(function (KH) {
+  'use strict';
 
-const afterRender = {};
+  function qs(sel, root) { return (root || document).querySelector(sel); }
+  function qsa(sel, root) { return Array.from((root || document).querySelectorAll(sel)); }
 
-/* ============================== SILHOUETTE / AVATAR ============================== */
-const SILHOUETTE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.418 3.582-8 8-8s8 3.582 8 8"/></svg>';
-function imgFallback(img){
-  img.style.display='none';
-  const p=img.parentNode; if(!p) return;
-  p.classList.remove('has-photo');
-  if(!p.querySelector('svg')) p.insertAdjacentHTML('beforeend', SILHOUETTE_SVG);
-}
-function playerAvatar(p){
-  if(p && p.photo){
-    return '<div class="player-avatar"><img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" loading="lazy" onerror="imgFallback(this)" /></div>';
+  /** Create an element from an HTML string (single root element expected). */
+  function el(html) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html.trim();
+    return tpl.content.firstElementChild;
   }
-  return '<div class="player-avatar">'+SILHOUETTE_SVG+'</div>';
-}
-function benchAvatar(p){
-  if(p && p.photo){
-    return '<div class="bp-avatar"><img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" loading="lazy" onerror="imgFallback(this)" /></div>';
-  }
-  return '<div class="bp-avatar">'+SILHOUETTE_SVG+'</div>';
-}
 
-/* ============================== HOME ============================== */
-function renderHome(){
-  return `
-    <div class="stats-row" style="margin-top:4px;">
-      <div class="stat"><div class="num">${DB.players.length}</div><div class="lbl">Players</div></div>
-      <div class="stat"><div class="num">${DB.squads.length}</div><div class="lbl">Squads</div></div>
-      <div class="stat"><div class="num">${DB.lineups.length}</div><div class="lbl">Lineups</div></div>
-    </div>
-    <div class="cards">
-      <div class="action-card" data-action="players"><div class="ico">${icon('user-plus')}</div><h3>Players</h3></div>
-      <div class="action-card" data-action="squads"><div class="ico">${icon('shield')}</div><h3>Squads</h3></div>
-      <div class="action-card" data-action="createLineup"><div class="ico">${icon('pitch')}</div><h3>New Lineup</h3></div>
-      <div class="action-card" data-action="lineups"><div class="ico">${icon('list')}</div><h3>Lineups</h3></div>
-    </div>`;
-}
-afterRender.home = ()=>{
-  wrap.querySelectorAll('.action-card').forEach(c=>{
-    c.addEventListener('click',()=>{
-      const a=c.dataset.action;
-      if(a==='createLineup'){ State.history=[]; openCreateLineupSheet(); }
-      else { State.history=[]; go(a,{push:false}); }
+  /** Replace the contents of a container with new HTML. */
+  function render(container, html) {
+    container.innerHTML = html;
+  }
+
+  /** Lightweight event delegation helper. */
+  function on(root, eventName, selector, handler) {
+    root.addEventListener(eventName, (e) => {
+      const target = e.target.closest(selector);
+      if (target && root.contains(target)) handler(e, target);
     });
-  });
-};
-
-/* ============================== PLAYERS ============================== */
-function renderPlayers(){
-  const q = State.playerSearch.toLowerCase();
-  let list = DB.players.slice().sort((a,b)=>a.name.localeCompare(b.name));
-  if(q) list = list.filter(p=> p.name.toLowerCase().includes(q) || p.position.toLowerCase().includes(q) || (p.nationality||'').toLowerCase().includes(q) || String(p.number).includes(q));
-  return `
-    <div class="search-bar">
-      ${icon('search')}
-      <input id="playerSearch" placeholder="Search players..." value="${esc(State.playerSearch)}" />
-    </div>
-    ${list.length? `<div class="list">${list.map(playerItemHTML).join('')}</div>`
-      : emptyState('user-plus','No players yet.','Tap "+ Add" to create your first player.')}
-  `;
-}
-
-function playerItemHTML(p){
-  return `
-    <div class="item">
-      ${playerAvatar(p)}
-      <div class="pos-badge">${esc(p.position)}</div>
-      <div class="info">
-        <div class="nm">${p.number!==''&&p.number!=null?'<span style="color:var(--accent);margin-right:3px;">#'+esc(p.number)+'</span>':''}${esc(p.name)}</div>
-        <div class="sub"><span>${esc(p.nationality||'—')}</span><span>•</span><span>${p.club?esc(p.club):(p.age?esc(p.age)+' yrs':'—')}</span></div>
-      </div>
-      <div class="acts">
-        <button class="icon-btn" data-edit="${p.id}" aria-label="Edit">${icon('edit')}</button>
-        <button class="icon-btn danger" data-del="${p.id}" aria-label="Delete">${icon('trash')}</button>
-      </div>
-    </div>`;
-}
-afterRender.players = ()=>{
-  const s = $('#playerSearch');
-  if(s){ s.addEventListener('input', e=>{ State.playerSearch=e.target.value; rerenderPlayerList(); }); }
-  bindPlayerListActions();
-};
-function rerenderPlayerList(){
-  const q = State.playerSearch.toLowerCase();
-  let list = DB.players.slice().sort((a,b)=>a.name.localeCompare(b.name));
-  if(q) list = list.filter(p=> p.name.toLowerCase().includes(q) || p.position.toLowerCase().includes(q) || (p.nationality||'').toLowerCase().includes(q) || String(p.number).includes(q));
-  const container = wrap.querySelector('.list') || wrap.querySelector('.empty');
-  const html = list.length? `<div class="list">${list.map(playerItemHTML).join('')}</div>` : emptyState('user-plus','No players found.','Try a different search.');
-  if(container){ container.outerHTML = html; bindPlayerListActions(); }
-}
-function bindPlayerListActions(){
-  wrap.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>openPlayerSheet(b.dataset.edit)));
-  wrap.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>confirmDeletePlayer(b.dataset.del)));
-}
-
-function confirmDeletePlayer(id){
-  const p=playerById(id); if(!p) return;
-  openSheet(`
-    <h3>Delete player?</h3>
-    <p style="color:var(--muted);margin:0 0 18px;font-size:14px;">"${esc(p.name)}" will be removed from the database and all squads.</p>
-    <div class="btn-row">
-      <button class="btn btn-ghost" id="cancelX">Cancel</button>
-      <button class="btn btn-danger" id="confirmX">Delete</button>
-    </div>`);
-  $('#cancelX').onclick=closeSheet;
-  $('#confirmX').onclick=()=>{
-    DB.players = DB.players.filter(x=>x.id!==id);
-    DB.squads.forEach(s=> s.playerIds = s.playerIds.filter(pid=>pid!==id));
-    DB.lineups.forEach(l=>{ l.xi=(l.xi||[]).filter(x=>x!==id); l.bench=(l.bench||[]).filter(x=>x!==id); l.reserves=(l.reserves||[]).filter(x=>x!==id); if(l.positions) delete l.positions[id]; });
-    DB.savePlayers(); DB.saveSquads(); DB.saveLineups();
-    closeSheet(); render(); toast('Player deleted');
-  };
-}
-
-function openPlayerSheet(id, onSaved){
-  const editing = id? playerById(id):null;
-  const sel = editing? editing.position : '';
-  openSheet(`
-    <h3>${editing?'Edit Player':'Add Player'}</h3>
-    <div class="field">
-      <label>Name</label>
-      <input id="pName" placeholder="e.g. Riyad Mahrez" value="${editing?esc(editing.name):''}" />
-    </div>
-    <div class="field-row">
-      <div class="field"><label>Shirt No.</label><input id="pNumber" type="number" inputmode="numeric" placeholder="7" value="${editing&&editing.number!=null?esc(editing.number):''}" /></div>
-      <div class="field"><label>Age</label><input id="pAge" type="number" inputmode="numeric" placeholder="22" value="${editing&&editing.age!=null?esc(editing.age):''}" /></div>
-    </div>
-    <div class="field">
-      <label>Position</label>
-      <div class="pos-grid" id="posGrid">
-        ${POSITIONS.map(p=>`<div class="pos-opt ${p===sel?'sel':''}" data-pos="${p}">${p}</div>`).join('')}
-      </div>
-    </div>
-    <div class="field">
-      <label>Nationality</label>
-      <div class="combo">
-        <input class="combo-input" id="natInput" placeholder="Search country..." autocomplete="off" value="${editing?esc(editing.nationality||''):''}" />
-        <div class="combo-list" id="natList"></div>
-      </div>
-    </div>
-    <div class="field">
-      <label>Club</label>
-      <input id="pClub" placeholder="e.g. Real Madrid" value="${editing&&editing.club?esc(editing.club):''}" />
-    </div>
-    <div class="field">
-      <label>Photo</label>
-      <div class="photo-upload-row">
-        <div class="photo-thumb" id="photoThumb">${editing&&editing.photo?'<img src="'+esc(editing.photo)+'" onerror="imgFallback(this)" />':('<span>'+SILHOUETTE_SVG+'</span>')}</div>
-        <div class="photo-inputs">
-          <input id="pPhotoUrl" placeholder="Paste image URL…" value="${editing&&editing.photo?esc(editing.photo):''}" style="margin-bottom:6px" />
-          <label class="btn btn-ghost btn-sm upload-label" style="cursor:pointer;display:inline-block;text-align:center">
-            Upload Photo
-            <input type="file" id="pPhotoFile" accept="image/*" style="display:none" />
-          </label>
-        </div>
-      </div>
-    </div>
-    <button class="btn btn-primary" id="savePlayer">${editing?'Save Changes':'Add Player'}</button>
-  `);
-
-  let chosenPos = sel;
-  $('#posGrid').querySelectorAll('.pos-opt').forEach(o=>o.addEventListener('click',()=>{
-    $('#posGrid').querySelectorAll('.pos-opt').forEach(x=>x.classList.remove('sel'));
-    o.classList.add('sel'); chosenPos=o.dataset.pos;
-  }));
-  setupNationalityCombo($('#natInput'), $('#natList'));
-
-  let chosenPhoto = (editing && editing.photo) ? editing.photo : '';
-  function updatePhotoThumb(src){
-    const thumb = $('#photoThumb');
-    if(src){ thumb.innerHTML = '<img src="' + src + '" onerror="imgFallback(this)" />'; }
-    else { thumb.innerHTML = SILHOUETTE_SVG; }
   }
-  $('#pPhotoUrl').addEventListener('input', ()=>{ chosenPhoto=$('#pPhotoUrl').value.trim(); updatePhotoThumb(chosenPhoto); });
-  $('#pPhotoFile').addEventListener('change', e=>{
-    const file=e.target.files[0]; if(!file) return;
-    const reader=new FileReader();
-    reader.onload=ev=>{ chosenPhoto=ev.target.result; $('#pPhotoUrl').value=''; updatePhotoThumb(chosenPhoto); };
-    reader.readAsDataURL(file);
-  });
 
-  $('#savePlayer').onclick=()=>{
-    const name=$('#pName').value.trim();
-    const number=$('#pNumber').value.trim();
-    const age=$('#pAge').value.trim();
-    const nationality=$('#natInput').value.trim();
-    const club=$('#pClub').value.trim();
-    const photo=chosenPhoto||'';
-    if(!name){ toast('Enter a name'); return; }
-    if(!chosenPos){ toast('Select a position'); return; }
-    if(nationality && !COUNTRIES.includes(nationality)){ toast('Pick a country from the list'); return; }
-    if(editing){
-      Object.assign(editing,{name,number:number===''?'':Number(number),age:age===''?'':Number(age),position:chosenPos,nationality,club,photo});
-      DB.savePlayers(); closeSheet(); render(); toast('Player updated');
-    } else {
-      const np={id:DB.uid(),name,number:number===''?'':Number(number),age:age===''?'':Number(age),position:chosenPos,nationality,club,photo};
-      DB.players.push(np); DB.savePlayers(); closeSheet();
-      if(onSaved) onSaved(np.id); else { render(); }
-      toast('Player added');
+  function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function toast(message, opts) {
+    opts = opts || {};
+    const host = qs('#toast-host');
+    if (!host) return;
+    const node = el(`<div class="toast">${escapeHtml(message)}</div>`);
+    host.appendChild(node);
+    setTimeout(() => node.remove(), opts.duration || 2600);
+  }
+
+  KH.dom = { qs, qsa, el, render, on, escapeHtml, toast };
+})(window.KH = window.KH || {});
+/**
+ * format.js — presentation helpers. Pure functions only.
+ * Exposed on window.KH.format
+ */
+(function (KH) {
+  'use strict';
+
+  function initials(name) {
+    if (!name) return '?';
+    return name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join('');
+  }
+
+  function kickoffLabel(isoString) {
+    if (!isoString) return 'TBD';
+    const d = new Date(isoString);
+    if (Number.isNaN(d.getTime())) return 'TBD';
+    const now = new Date();
+    const sameDay = d.toDateString() === now.toDateString();
+    const time = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (sameDay) return `Today · ${time}`;
+    return `${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · ${time}`;
+  }
+
+  function relativeDay(isoString) {
+    const d = new Date(isoString);
+    const today = new Date();
+    const diff = Math.round((d.setHours(0,0,0,0) - today.setHours(0,0,0,0)) / 86400000);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Tomorrow';
+    if (diff === -1) return 'Yesterday';
+    return new Date(isoString).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+
+  function statusLabel(status) {
+    const map = {
+      SCHEDULED: 'Upcoming',
+      TIMED: 'Upcoming',
+      IN_PLAY: 'Live',
+      PAUSED: 'Half-time',
+      FINISHED: 'Full-time',
+      POSTPONED: 'Postponed',
+      SUSPENDED: 'Suspended',
+      CANCELLED: 'Cancelled',
+    };
+    return map[status] || status;
+  }
+
+  function isLive(status) {
+    return status === 'IN_PLAY' || status === 'PAUSED';
+  }
+
+  KH.format = { initials, kickoffLabel, relativeDay, statusLabel, isLive };
+})(window.KH = window.KH || {});
+/**
+ * storage.service.js
+ * -------------------
+ * Single gateway to localStorage. Every piece of user-created data in
+ * KoraHub (favorites, settings, formations, custom teams, notes,
+ * comparisons, recently viewed, theme) goes through this module so that:
+ *   - keys are namespaced consistently ("korahub:*")
+ *   - reads/writes are JSON-safe and never throw into calling code
+ *   - the schema can be migrated later without touching feature modules
+ *
+ * Exposed on window.KH.Storage
+ */
+(function (KH) {
+  'use strict';
+
+  const NS = 'korahub';
+  const SCHEMA_VERSION = 1;
+
+  const KEYS = {
+    META: `${NS}:meta`,
+    THEME: `${NS}:theme`,
+    SETTINGS: `${NS}:settings`,
+    FAVORITES: `${NS}:favorites`,       // { teams: [], players: [], competitions: [] }
+    FORMATIONS: `${NS}:formations`,     // [ { id, name, shape, players, createdAt } ]
+    CUSTOM_TEAMS: `${NS}:customTeams`,  // [ { id, name, crestColor, players, createdAt } ]
+    NOTES: `${NS}:notes`,               // [ { id, entityType, entityId, text, createdAt } ]
+    COMPARISONS: `${NS}:comparisons`,   // [ { id, type, entityIds, createdAt } ]
+    RECENT: `${NS}:recent`,             // [ { type, id, label, viewedAt } ]  (capped list)
+  };
+
+  const DEFAULTS = {
+    [KEYS.SETTINGS]: {
+      preferredLeagues: [],
+      oddsFormat: 'decimal',
+      notifications: { goals: true, kickoff: true, results: false },
+      dataSaver: false,
+      apiProvider: 'football-data',
+      apiKey: '',
+    },
+    [KEYS.FAVORITES]: { teams: [], players: [], competitions: [] },
+    [KEYS.FORMATIONS]: [],
+    [KEYS.CUSTOM_TEAMS]: [],
+    [KEYS.NOTES]: [],
+    [KEYS.COMPARISONS]: [],
+    [KEYS.RECENT]: [],
+  };
+
+  const RECENT_LIMIT = 30;
+
+  function safeParse(raw, fallback) {
+    if (raw == null) return fallback;
+    try { return JSON.parse(raw); } catch (_e) { return fallback; }
+  }
+
+  function get(key, fallback) {
+    const def = fallback !== undefined ? fallback : DEFAULTS[key];
+    try {
+      const raw = window.localStorage.getItem(key);
+      return raw == null ? clone(def) : safeParse(raw, clone(def));
+    } catch (_e) {
+      // Storage disabled/unavailable (private mode, quota, etc.)
+      return clone(def);
     }
-  };
-}
-
-function setupNationalityCombo(input, listEl){
-  let hl=-1, filtered=[];
-  function refresh(){
-    const q=input.value.trim().toLowerCase();
-    filtered=COUNTRIES.filter(c=>c.toLowerCase().includes(q)).slice(0,80);
-    if(!filtered.length){ listEl.innerHTML=`<div class="combo-empty">No countries found</div>`; }
-    else { listEl.innerHTML=filtered.map((c,i)=>`<div class="combo-opt ${i===hl?'hl':''}" data-c="${esc(c)}">${esc(c)}</div>`).join(''); }
-    listEl.querySelectorAll('.combo-opt').forEach(o=>o.addEventListener('mousedown',e=>{ e.preventDefault(); pick(o.dataset.c); }));
   }
-  function pick(c){ input.value=c; listEl.classList.remove('open'); }
-  input.addEventListener('focus',()=>{ hl=-1; refresh(); listEl.classList.add('open'); });
-  input.addEventListener('input',()=>{ hl=-1; refresh(); listEl.classList.add('open'); });
-  input.addEventListener('blur',()=>{ setTimeout(()=>listEl.classList.remove('open'),150); });
-  input.addEventListener('keydown',e=>{
-    if(e.key==='ArrowDown'){ e.preventDefault(); hl=Math.min(hl+1,filtered.length-1); refresh(); scrollHl(); }
-    else if(e.key==='ArrowUp'){ e.preventDefault(); hl=Math.max(hl-1,0); refresh(); scrollHl(); }
-    else if(e.key==='Enter'){ if(filtered[hl]){ e.preventDefault(); pick(filtered[hl]); } }
-  });
-  function scrollHl(){ const el=listEl.querySelector('.combo-opt.hl'); if(el) el.scrollIntoView({block:'nearest'}); }
-}
 
-/* ============================== SQUADS ============================== */
-function renderSquads(){
-  const list=DB.squads.slice().sort((a,b)=>a.name.localeCompare(b.name));
-  const importBtn=`<button class="btn btn-ghost" id="importDbBtn" style="margin-bottom:16px;">${icon('download')} Import Database</button>`;
-  return importBtn+(list.length? `<div class="list">${list.map(squadItemHTML).join('')}</div>`
-    : emptyState('shield','No squads yet.','Tap "+ New" to create a squad, or import a ready-made database.'));
-}
-function squadItemHTML(s){
-  return `
-    <div class="item" data-open-squad="${s.id}" style="cursor:pointer">
-      <div class="pos-badge">${icon('shield')}</div>
-      <div class="info">
-        <div class="nm">${esc(s.name)}</div>
-        <div class="sub"><span>${s.playerIds.length} player${s.playerIds.length===1?'':'s'}</span></div>
-      </div>
-      <div class="acts">
-        <button class="icon-btn" data-rename-squad="${s.id}" aria-label="Rename">${icon('edit')}</button>
-        <button class="icon-btn danger" data-del-squad="${s.id}" aria-label="Delete">${icon('trash')}</button>
-      </div>
-    </div>`;
-}
-afterRender.squads = ()=>{
-  $('#importDbBtn')?.addEventListener('click', openImportSheet);
-  wrap.querySelectorAll('[data-open-squad]').forEach(el=>el.addEventListener('click',e=>{
-    if(e.target.closest('[data-rename-squad]')||e.target.closest('[data-del-squad]')) return;
-    State._squadId=el.dataset.openSquad; go('squadDetail');
-  }));
-  wrap.querySelectorAll('[data-rename-squad]').forEach(b=>b.addEventListener('click',()=>openSquadSheet(b.dataset.renameSquad)));
-  wrap.querySelectorAll('[data-del-squad]').forEach(b=>b.addEventListener('click',()=>confirmDeleteSquad(b.dataset.delSquad)));
-};
-function openSquadSheet(id){
-  const editing=id?squadById(id):null;
-  openSheet(`
-    <h3>${editing?'Rename Squad':'Create Squad'}</h3>
-    <div class="field"><label>Squad name</label><input id="sqName" placeholder="e.g. Arsenal" value="${editing?esc(editing.name):''}" /></div>
-    <button class="btn btn-primary" id="saveSquad">${editing?'Save':'Create Squad'}</button>
-  `);
-  $('#sqName').focus();
-  $('#saveSquad').onclick=()=>{
-    const name=$('#sqName').value.trim();
-    if(!name){ toast('Enter a squad name'); return; }
-    if(editing){ editing.name=name; DB.saveSquads(); }
-    else { DB.squads.push({id:DB.uid(),name,playerIds:[]}); DB.saveSquads(); }
-    closeSheet(); render(); toast(editing?'Squad renamed':'Squad created');
+  function set(key, value) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (_e) {
+      KH.dom && KH.dom.toast && KH.dom.toast('Could not save — storage is full or unavailable.');
+      return false;
+    }
+  }
+
+  function remove(key) {
+    try { window.localStorage.removeItem(key); } catch (_e) { /* noop */ }
+  }
+
+  function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+
+  function ensureSchema() {
+    const meta = get(KEYS.META, { version: 0 });
+    if (meta.version < SCHEMA_VERSION) {
+      // Placeholder for future migrations between schema versions.
+      set(KEYS.META, { version: SCHEMA_VERSION });
+    }
+  }
+
+  /* ---------------- Convenience domain helpers ---------------- */
+
+  function toggleFavorite(kind, item) {
+    const favs = get(KEYS.FAVORITES);
+    const list = favs[kind] || (favs[kind] = []);
+    const idx = list.findIndex((x) => x.id === item.id);
+    let added;
+    if (idx >= 0) { list.splice(idx, 1); added = false; }
+    else { list.push(item); added = true; }
+    set(KEYS.FAVORITES, favs);
+    return added;
+  }
+
+  function isFavorite(kind, id) {
+    const favs = get(KEYS.FAVORITES);
+    return !!(favs[kind] || []).find((x) => x.id === id);
+  }
+
+  function pushRecent(entry) {
+    const list = get(KEYS.RECENT);
+    const filtered = list.filter((x) => !(x.type === entry.type && x.id === entry.id));
+    filtered.unshift({ ...entry, viewedAt: new Date().toISOString() });
+    set(KEYS.RECENT, filtered.slice(0, RECENT_LIMIT));
+  }
+
+  function addToCollection(key, item) {
+    const list = get(key);
+    list.push(item);
+    set(key, list);
+    return item;
+  }
+
+  function removeFromCollection(key, id) {
+    const list = get(key).filter((x) => x.id !== id);
+    set(key, list);
+  }
+
+  function exportAll() {
+    const data = {};
+    Object.values(KEYS).forEach((k) => { data[k] = get(k); });
+    return data;
+  }
+
+  function clearAll() {
+    Object.values(KEYS).forEach(remove);
+    ensureSchema();
+  }
+
+  ensureSchema();
+
+  KH.Storage = {
+    KEYS,
+    get, set, remove,
+    toggleFavorite, isFavorite,
+    pushRecent,
+    addToCollection, removeFromCollection,
+    exportAll, clearAll,
   };
-}
-function confirmDeleteSquad(id){
-  const s=squadById(id); if(!s) return;
-  openSheet(`
-    <h3>Delete squad?</h3>
-    <p style="color:var(--muted);margin:0 0 18px;font-size:14px;">"${esc(s.name)}" will be deleted. Players remain in the database.</p>
-    <div class="btn-row">
-      <button class="btn btn-ghost" id="cancelX">Cancel</button>
-      <button class="btn btn-danger" id="confirmX">Delete</button>
-    </div>`);
-  $('#cancelX').onclick=closeSheet;
-  $('#confirmX').onclick=()=>{ DB.squads=DB.squads.filter(x=>x.id!==id); DB.saveSquads(); closeSheet(); render(); toast('Squad deleted'); };
-}
+})(window.KH = window.KH || {});
+/**
+ * theme.service.js
+ * -----------------
+ * Applies and persists the visual theme (dark / light / system).
+ * Exposed on window.KH.Theme
+ */
+(function (KH) {
+  'use strict';
 
-/* ============================== IMPORT ============================== */
-function openImportSheet(){
-  openSheet(`
-    <h3>Import Database</h3>
-    <p style="color:var(--muted);margin:0 0 16px;font-size:14px;line-height:1.5;">Load a ready-made squad with players, or upload your own JSON file.</p>
-    <div class="section-title" style="margin-top:0;">Bundled Databases</div>
-    <div class="list" id="presetList">
-      ${PRESET_DATABASES.map((db,i)=>`
-        <div class="item" data-preset="${i}" style="cursor:pointer">
-          <div class="pos-badge">${icon('shield')}</div>
-          <div class="info"><div class="nm">${esc(db.name)}</div><div class="sub"><span>${db.players.length} players</span></div></div>
-          <div class="acts"><span class="tag accent">Import</span></div>
-        </div>`).join('')}
-    </div>
-    <div class="section-title">From File</div>
-    <button class="btn btn-ghost" id="pickFileBtn">${icon('download')} Choose JSON File</button>
-    <input id="importFileInput" type="file" accept="application/json,.json" style="display:none" />
-  `);
-  document.querySelectorAll('#presetList [data-preset]').forEach(el=>{
-    el.addEventListener('click',async()=>{ await importDatabase(PRESET_DATABASES[Number(el.dataset.preset)]); });
-  });
-  const fileInput=document.getElementById('importFileInput');
-  document.getElementById('pickFileBtn').onclick=()=>fileInput.click();
-  fileInput.onchange=()=>{
-    const f=fileInput.files&&fileInput.files[0]; if(!f) return;
-    const reader=new FileReader();
-    reader.onload=async()=>{ try{ await importDatabase(JSON.parse(reader.result)); }catch(err){ toast('Invalid JSON file'); } };
-    reader.onerror=()=>toast('Could not read file');
-    reader.readAsText(f);
+  const KEY = KH.Storage ? KH.Storage.KEYS.THEME : 'korahub:theme';
+
+  function systemPrefersDark() {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+
+  function resolve(pref) {
+    if (pref === 'system' || !pref) return systemPrefersDark() ? 'dark' : 'light';
+    return pref;
+  }
+
+  function apply(pref) {
+    const resolved = resolve(pref);
+    document.documentElement.setAttribute('data-theme', resolved);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0B0F14' : '#F3F5F2');
+  }
+
+  function get() {
+    return KH.Storage.get(KEY, 'dark');
+  }
+
+  function set(pref) {
+    KH.Storage.set(KEY, pref);
+    apply(pref);
+  }
+
+  function toggle() {
+    const current = resolve(get());
+    set(current === 'dark' ? 'light' : 'dark');
+  }
+
+  function init() {
+    apply(get());
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if (get() === 'system') apply('system');
+      });
+    }
+  }
+
+  KH.Theme = { init, get, set, toggle, resolve };
+})(window.KH = window.KH || {});
+/**
+ * api.service.js
+ * ---------------
+ * KoraHub never invents football data — this module is the ONLY place
+ * that talks to the outside world, and everything it returns either
+ * comes from a real football API or is clearly-marked bundled demo data
+ * (see js/data/sample-data.js) used only as an offline/first-run fallback.
+ *
+ * Design goals for Part 1:
+ *   - Provider-agnostic: swapping football-data.org for API-FOOTBALL or
+ *     another provider means adding one adapter, not touching UI modules.
+ *   - Every UI module calls the small, stable KH.Api.* surface below —
+ *     never fetch() directly — so the data source can change later
+ *     without breaking Matches/Favorites/Compare/etc.
+ *   - Resilient: short-lived in-memory cache to avoid hammering rate
+ *     limits, graceful fallback to demo data on network/auth failure,
+ *     and normalized shapes so modules don't care which provider ran.
+ *
+ * Configure a real key in Settings → this writes to Storage under
+ * settings.apiKey / settings.apiProvider, read here on every call.
+ */
+(function (KH) {
+  'use strict';
+
+  const CACHE_TTL_MS = 60 * 1000; // live data is short-lived by nature
+  const cache = new Map();
+
+  function getSettings() {
+    return KH.Storage.get(KH.Storage.KEYS.SETTINGS);
+  }
+
+  function cacheKey(parts) { return parts.join('|'); }
+
+  function fromCache(key) {
+    const hit = cache.get(key);
+    if (!hit) return null;
+    if (Date.now() - hit.at > CACHE_TTL_MS) { cache.delete(key); return null; }
+    return hit.data;
+  }
+
+  function toCache(key, data) { cache.set(key, { data, at: Date.now() }); }
+
+  /* ================= Provider adapters ================= */
+  /* Each adapter implements: getLiveMatches(), getFixtures(dateISO),
+     getStandings(competitionCode). All return normalized shapes:
+       match: { id, competition, status, minute, utcDate, home, away, score }
+       standingsRow: { pos, team, p, w, d, l, pts }
+  */
+
+  const adapters = {
+    'football-data': {
+      base: 'https://api.football-data.org/v4',
+      headers(settings) { return { 'X-Auth-Token': settings.apiKey || '' }; },
+      normalizeMatch(m) {
+        return {
+          id: String(m.id),
+          competition: m.competition && m.competition.name,
+          status: m.status,
+          minute: m.minute || null,
+          utcDate: m.utcDate,
+          home: { id: m.homeTeam.id, name: m.homeTeam.name, tla: m.homeTeam.tla },
+          away: { id: m.awayTeam.id, name: m.awayTeam.name, tla: m.awayTeam.tla },
+          score: {
+            home: m.score && m.score.fullTime ? m.score.fullTime.home : null,
+            away: m.score && m.score.fullTime ? m.score.fullTime.away : null,
+          },
+        };
+      },
+      async getLiveMatches(settings) {
+        const res = await fetch(`${this.base}/matches?status=LIVE`, { headers: this.headers(settings) });
+        if (!res.ok) throw new Error(`football-data live matches: HTTP ${res.status}`);
+        const json = await res.json();
+        return (json.matches || []).map((m) => this.normalizeMatch(m));
+      },
+      async getFixtures(settings, dateISO) {
+        const url = `${this.base}/matches${dateISO ? `?dateFrom=${dateISO}&dateTo=${dateISO}` : ''}`;
+        const res = await fetch(url, { headers: this.headers(settings) });
+        if (!res.ok) throw new Error(`football-data fixtures: HTTP ${res.status}`);
+        const json = await res.json();
+        return (json.matches || []).map((m) => this.normalizeMatch(m));
+      },
+      async getStandings(settings, code) {
+        const res = await fetch(`${this.base}/competitions/${code}/standings`, { headers: this.headers(settings) });
+        if (!res.ok) throw new Error(`football-data standings: HTTP ${res.status}`);
+        const json = await res.json();
+        const table = (json.standings && json.standings[0] && json.standings[0].table) || [];
+        return table.map((row) => ({
+          pos: row.position, team: row.team.name, p: row.playedGames,
+          w: row.won, d: row.draw, l: row.lost, pts: row.points,
+        }));
+      },
+    },
   };
-}
-async function fetchWikiPhoto(wikiTitle){
-  if(!wikiTitle) return '';
-  try{
-    const url='https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(wikiTitle);
-    const r=await fetch(url,{headers:{'Accept':'application/json'}});
-    if(!r.ok) return '';
-    const j=await r.json();
-    return j.thumbnail?.source||'';
-  }catch(e){ return ''; }
-}
-async function importDatabase(data){
-  if(!data||!Array.isArray(data.players)||!data.players.length){ toast('No players found in file'); return; }
-  const squadName=(data.name||'Imported Squad').toString().trim()||'Imported Squad';
-  const newPlayerIds=[]; let imported=0; const parsedPlayers=[];
-  data.players.forEach(raw=>{
-    if(!raw||!raw.name) return;
-    const name=String(raw.name).trim();
-    let position=String(raw.position||'').toUpperCase().trim();
-    if(!POSITIONS.includes(position)) position='CM';
-    let nationality=raw.nationality?String(raw.nationality).trim():'';
-    if(nationality&&!COUNTRIES.includes(nationality)) nationality='';
-    const num=raw.shirtNumber!=null&&raw.shirtNumber!==''?Number(raw.shirtNumber):'';
-    const age=raw.age!=null&&raw.age!==''?Number(raw.age):'';
-    const club=raw.club?String(raw.club).trim():'';
-    const wiki=raw.wiki?String(raw.wiki).trim():'';
-    const np={id:DB.uid(),name,number:Number.isFinite(num)?num:'',age:Number.isFinite(age)?age:'',position,nationality,club,photo:'',wiki};
-    parsedPlayers.push(np); imported++;
-  });
-  parsedPlayers.forEach(np=>{ DB.players.push(np); newPlayerIds.push(np.id); });
-  const squad={id:DB.uid(),name:squadName,playerIds:newPlayerIds};
-  DB.squads.push(squad); DB.savePlayers(); DB.saveSquads();
-  closeSheet(); render();
-  toast('Imported '+imported+' players — fetching photos…');
-  await Promise.all(parsedPlayers.map(async np=>{
-    if(!np.wiki) return;
-    const photo=await fetchWikiPhoto(np.wiki);
-    if(photo){ const stored=DB.players.find(x=>x.id===np.id); if(stored) stored.photo=photo; }
-  }));
-  DB.savePlayers(); render(); toast('Photos loaded ✓');
-}
 
-/* ============================== SQUAD DETAIL ============================== */
-const POSITION_GROUPS = [
-  {label:'Goalkeepers', positions:['GK']},
-  {label:'Defenders',   positions:['CB','LB','RB']},
-  {label:'Midfielders', positions:['DM','CM','AM']},
-  {label:'Forwards',    positions:['LW','RW','ST']},
-];
+  function getAdapter(settings) {
+    return adapters[settings.apiProvider] || adapters['football-data'];
+  }
 
-function renderSquadDetail(){
-  const s=squadById(State._squadId);
-  if(!s){ return emptyState('shield','Squad not found.',''); }
-  const players=s.playerIds.map(playerById).filter(Boolean);
+  function isConfigured(settings) {
+    return !!(settings.apiKey && settings.apiKey.trim());
+  }
 
-  // Build grouped HTML
-  let grouped='';
-  POSITION_GROUPS.forEach(g=>{
-    const group=players.filter(p=>g.positions.includes(p.position)).sort((a,b)=>a.name.localeCompare(b.name));
-    if(!group.length) return;
-    grouped+=`
-      <div class="pos-group">
-        <div class="pos-group-header">
-          <span>${g.label}</span>
-          <span class="pos-group-count">${group.length}</span>
+  /* ================= Public surface ================= */
+
+  async function getLiveMatches() {
+    const settings = getSettings();
+    const key = cacheKey(['live', settings.apiProvider]);
+    const cached = fromCache(key);
+    if (cached) return { data: cached, source: 'cache' };
+
+    if (!isConfigured(settings)) {
+      return { data: KH.SAMPLE.matches.filter((m) => m.status === 'IN_PLAY'), source: 'demo' };
+    }
+    try {
+      const data = await getAdapter(settings).getLiveMatches(settings);
+      toCache(key, data);
+      return { data, source: 'live' };
+    } catch (err) {
+      console.warn('[KH.Api] live matches fallback to demo data:', err.message);
+      return { data: KH.SAMPLE.matches.filter((m) => m.status === 'IN_PLAY'), source: 'demo', error: err.message };
+    }
+  }
+
+  async function getFixtures(dateISO) {
+    const settings = getSettings();
+    const key = cacheKey(['fixtures', settings.apiProvider, dateISO || 'today']);
+    const cached = fromCache(key);
+    if (cached) return { data: cached, source: 'cache' };
+
+    if (!isConfigured(settings)) {
+      return { data: KH.SAMPLE.matches, source: 'demo' };
+    }
+    try {
+      const data = await getAdapter(settings).getFixtures(settings, dateISO);
+      toCache(key, data);
+      return { data, source: 'live' };
+    } catch (err) {
+      console.warn('[KH.Api] fixtures fallback to demo data:', err.message);
+      return { data: KH.SAMPLE.matches, source: 'demo', error: err.message };
+    }
+  }
+
+  async function getStandings(competitionCode) {
+    const settings = getSettings();
+    const key = cacheKey(['standings', settings.apiProvider, competitionCode]);
+    const cached = fromCache(key);
+    if (cached) return { data: cached, source: 'cache' };
+
+    if (!isConfigured(settings)) {
+      const demo = KH.SAMPLE.standings['Premier League'] || [];
+      return { data: demo, source: 'demo' };
+    }
+    try {
+      const data = await getAdapter(settings).getStandings(settings, competitionCode);
+      toCache(key, data);
+      return { data, source: 'live' };
+    } catch (err) {
+      console.warn('[KH.Api] standings fallback to demo data:', err.message);
+      const demo = KH.SAMPLE.standings['Premier League'] || [];
+      return { data: demo, source: 'demo', error: err.message };
+    }
+  }
+
+  function clearCache() { cache.clear(); }
+
+  KH.Api = { getLiveMatches, getFixtures, getStandings, isConfigured, clearCache, adapters };
+})(window.KH = window.KH || {});
+/**
+ * store.js
+ * ---------
+ * A tiny pub/sub bus so modules can react to changes (favorites toggled,
+ * theme changed, settings saved) without importing each other directly.
+ * This is intentionally not a full state-management library — KoraHub's
+ * source of truth is Storage (localStorage); this bus just notifies
+ * interested views that they should re-read it and re-render.
+ *
+ * Exposed on window.KH.Store
+ */
+(function (KH) {
+  'use strict';
+
+  const listeners = new Map(); // eventName -> Set<fn>
+
+  function on(eventName, fn) {
+    if (!listeners.has(eventName)) listeners.set(eventName, new Set());
+    listeners.get(eventName).add(fn);
+    return () => off(eventName, fn);
+  }
+
+  function off(eventName, fn) {
+    const set = listeners.get(eventName);
+    if (set) set.delete(fn);
+  }
+
+  function emit(eventName, payload) {
+    const set = listeners.get(eventName);
+    if (set) set.forEach((fn) => {
+      try { fn(payload); } catch (e) { console.error(`[KH.Store] listener for "${eventName}" threw`, e); }
+    });
+  }
+
+  // Well-known event names, kept in one place to avoid typos across modules.
+  const EVENTS = {
+    THEME_CHANGED: 'theme:changed',
+    FAVORITES_CHANGED: 'favorites:changed',
+    SETTINGS_CHANGED: 'settings:changed',
+    ROUTE_CHANGED: 'route:changed',
+  };
+
+  KH.Store = { on, off, emit, EVENTS };
+})(window.KH = window.KH || {});
+/**
+ * home.module.js — dashboard: hero, live snapshot, favorites, recent.
+ * Exposed on window.KH.Modules.home = { render }
+ */
+(function (KH) {
+  'use strict';
+  const { dom, format } = KH;
+
+  function matchRowHtml(m) {
+    const live = format.isLive(m.status);
+    return `
+      <div class="match-card card--hover" data-match-id="${m.id}">
+        <div class="match-card__meta">
+          <span class="match-card__status ${live ? 'is-live' : ''}">
+            ${live ? '<span class="dot-live"></span> ' + (m.minute ? m.minute + "'" : format.statusLabel(m.status)) : format.kickoffLabel(m.utcDate)}
+          </span>
+          <span>${dom.escapeHtml(m.competition || '')}</span>
         </div>
-        <div class="list">
-          ${group.map(p=>squadPlayerItemHTML(p)).join('')}
+        <div class="match-card__row">
+          <div class="match-card__team">
+            <span class="match-card__crest">${format.initials(m.home.name)}</span>
+            <span class="match-card__team-name">${dom.escapeHtml(m.home.name)}</span>
+          </div>
+          <span class="match-card__score">${m.score.home ?? '–'} : ${m.score.away ?? '–'}</span>
+          <div class="match-card__team" style="justify-content:flex-end; text-align:right;">
+            <span class="match-card__team-name">${dom.escapeHtml(m.away.name)}</span>
+            <span class="match-card__crest">${format.initials(m.away.name)}</span>
+          </div>
         </div>
       </div>`;
-  });
-  // Any positions not covered by groups
-  const covered=POSITION_GROUPS.flatMap(g=>g.positions);
-  const others=players.filter(p=>!covered.includes(p.position)).sort((a,b)=>a.name.localeCompare(b.name));
-  if(others.length){
-    grouped+=`
-      <div class="pos-group">
-        <div class="pos-group-header"><span>Others</span><span class="pos-group-count">${others.length}</span></div>
-        <div class="list">${others.map(p=>squadPlayerItemHTML(p)).join('')}</div>
+  }
+
+  function recentRowHtml(item) {
+    return `
+      <button class="tab" data-route="${item.type === 'team' ? 'favorites' : 'matches'}">
+        ${dom.escapeHtml(item.label)}
+      </button>`;
+  }
+
+  async function render(container) {
+    const favorites = KH.Storage.get(KH.Storage.KEYS.FAVORITES);
+    const recent = KH.Storage.get(KH.Storage.KEYS.RECENT).slice(0, 8);
+    const favCount = favorites.teams.length + favorites.players.length + favorites.competitions.length;
+
+    dom.render(container, `
+      <section class="hero">
+        <div class="hero__eyebrow">Kickoff, your way</div>
+        <h1 class="hero__title">Every score.<br>Every squad.<br>Your workspace.</h1>
+        <p class="hero__sub">Live matches, standings and a private tactics board — all saved on this device, no account required.</p>
+      </section>
+
+      <section class="section">
+        <div class="section__head">
+          <h2 class="section__title">Live &amp; today</h2>
+          <button class="section__link" data-route="matches">See all →</button>
+        </div>
+        <div class="grid grid--cards" id="home-matches">
+          ${Array.from({ length: 3 }).map(() => '<div class="skeleton" style="height:120px"></div>').join('')}
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section__head">
+          <h2 class="section__title">Your favorites</h2>
+          <button class="section__link" data-route="favorites">Manage →</button>
+        </div>
+        ${favCount === 0 ? `
+          <div class="empty-state card">
+            <svg viewBox="0 0 24 24" width="40" height="40"><use href="#icon-star"></use></svg>
+            <h3>No favorites yet</h3>
+            <p>Star a team or competition from Matches to pin it here for quick access.</p>
+            <button class="btn btn--primary" data-route="matches">Browse matches</button>
+          </div>` : `
+          <div class="tab-strip">
+            ${favorites.teams.map((t) => `<span class="tab">${dom.escapeHtml(t.name)}</span>`).join('')}
+            ${favorites.competitions.map((c) => `<span class="tab">${dom.escapeHtml(c.name)}</span>`).join('')}
+          </div>`}
+      </section>
+
+      <section class="section">
+        <div class="section__head">
+          <h2 class="section__title">Recently viewed</h2>
+        </div>
+        ${recent.length === 0
+          ? `<p style="color:var(--text-muted); font-size:var(--fs-sm)">Nothing yet — items you open will show up here.</p>`
+          : `<div class="tab-strip">${recent.map(recentRowHtml).join('')}</div>`}
+      </section>
+    `);
+
+    const { data } = await KH.Api.getFixtures();
+    const preview = data.slice(0, 4);
+    const target = dom.qs('#home-matches', container);
+    if (target) {
+      dom.render(target, preview.length
+        ? preview.map(matchRowHtml).join('')
+        : `<div class="empty-state card"><h3>No matches found</h3><p>Check back soon or adjust your leagues in Settings.</p></div>`);
+    }
+  }
+
+  KH.Modules = KH.Modules || {};
+  KH.Modules.home = { render };
+})(window.KH = window.KH || {});
+/**
+ * matches.module.js — browse live / today / upcoming fixtures.
+ * Demonstrates: Api service usage, favorite toggling, recent-view tracking.
+ */
+(function (KH) {
+  'use strict';
+  const { dom, format } = KH;
+
+  const TABS = [
+    { key: 'live', label: 'Live' },
+    { key: 'today', label: 'Today' },
+    { key: 'upcoming', label: 'Upcoming' },
+  ];
+
+  let activeTab = 'live';
+
+  function filterByTab(matches, tab) {
+    if (tab === 'live') return matches.filter((m) => format.isLive(m.status));
+    if (tab === 'upcoming') return matches.filter((m) => m.status === 'SCHEDULED' || m.status === 'TIMED');
+    return matches; // "today" — demo dataset has no real dates to filter precisely
+  }
+
+  function matchCardHtml(m) {
+    const live = format.isLive(m.status);
+    const isFav = KH.Storage.isFavorite('teams', m.home.id) || KH.Storage.isFavorite('teams', m.away.id);
+    return `
+      <div class="match-card" data-match-id="${m.id}">
+        <div class="match-card__meta">
+          <span class="match-card__status ${live ? 'is-live' : ''}">
+            ${live ? '<span class="dot-live"></span> ' + (m.minute ? m.minute + "'" : format.statusLabel(m.status)) : format.kickoffLabel(m.utcDate)}
+          </span>
+          <button class="fav-toggle ${isFav ? 'is-active' : ''}" data-fav-home='${JSON.stringify({ id: m.home.id, name: m.home.name })}' aria-label="Favorite this fixture">
+            <svg viewBox="0 0 24 24" width="18" height="18"><use href="#icon-star"></use></svg>
+          </button>
+        </div>
+        <div class="match-card__row">
+          <div class="match-card__team">
+            <span class="match-card__crest">${format.initials(m.home.name)}</span>
+            <span class="match-card__team-name">${dom.escapeHtml(m.home.name)}</span>
+          </div>
+          <span class="match-card__score">${m.score.home ?? '–'} : ${m.score.away ?? '–'}</span>
+          <div class="match-card__team" style="justify-content:flex-end; text-align:right;">
+            <span class="match-card__team-name">${dom.escapeHtml(m.away.name)}</span>
+            <span class="match-card__crest">${format.initials(m.away.name)}</span>
+          </div>
+        </div>
+        <div class="match-card__footer">
+          <span class="match-card__comp">${dom.escapeHtml(m.competition || '')}</span>
+          <span class="badge ${live ? 'badge--live' : ''}">${format.statusLabel(m.status)}</span>
+        </div>
       </div>`;
   }
 
-  return `
-    <div class="btn-row" style="margin-bottom:16px;">
-      <button class="btn btn-primary" id="addExisting">${icon('user-plus')} Add Existing</button>
-      <button class="btn btn-ghost" id="createInSquad">${icon('plus')} New Player</button>
-    </div>
-    <div class="squad-total">${players.length} Player${players.length===1?'':'s'}</div>
-    ${players.length? grouped : emptyState('user-plus','No players in this squad.','Add players from your database or create new ones.')}
-  `;
-}
-function squadPlayerItemHTML(p){
-  return `
-    <div class="item">
-      ${playerAvatar(p)}
-      <div class="pos-badge">${esc(p.position)}</div>
-      <div class="info">
-        <div class="nm">${p.number!==''&&p.number!=null?'<span style="color:var(--accent);margin-right:3px;">#'+esc(p.number)+'</span>':''}${esc(p.name)}</div>
-        <div class="sub"><span>${esc(p.nationality||'—')}</span>${p.club?'<span>•</span><span>'+esc(p.club)+'</span>':''}</div>
-      </div>
-      <div class="acts">
-        <button class="icon-btn danger" data-remove="${p.id}" aria-label="Remove from squad">${icon('minus')}</button>
-      </div>
-    </div>`;
-}
-afterRender.squadDetail = ()=>{
-  $('#addExisting')?.addEventListener('click', openAddExistingSheet);
-  $('#createInSquad')?.addEventListener('click', ()=>{
-    openPlayerSheet(null,(pid)=>{
-      const s=squadById(State._squadId);
-      if(s&&!s.playerIds.includes(pid)){ s.playerIds.push(pid); DB.saveSquads(); }
-      closeSheet(); render(); toast('Player added to squad');
-    });
-  });
-  wrap.querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',()=>{
-    const s=squadById(State._squadId);
-    s.playerIds=s.playerIds.filter(pid=>pid!==b.dataset.remove);
-    DB.saveSquads(); render(); toast('Removed from squad');
-  }));
-};
-function openAddExistingSheet(){
-  const s=squadById(State._squadId);
-  const available=DB.players.filter(p=>!s.playerIds.includes(p.id)).sort((a,b)=>a.name.localeCompare(b.name));
-  openSheet(`
-    <h3>Add Players</h3>
-    <div class="search-bar" style="margin-bottom:12px;">${icon('search')}<input id="aeSearch" placeholder="Search database..." /></div>
-    <div id="aeList" class="list" style="max-height:50dvh;overflow-y:auto;">
-      ${available.length? available.map(p=>aeRow(p)).join('') : '<div class="combo-empty">No more players available.</div>'}
-    </div>
-    <button class="btn btn-primary" id="aeDone" style="margin-top:14px;">Done</button>
-  `);
-  function aeRefresh(q){
-    q=(q||'').toLowerCase();
-    const filt=available.filter(p=>p.name.toLowerCase().includes(q)||p.position.toLowerCase().includes(q));
-    $('#aeList').innerHTML=filt.length? filt.map(p=>aeRow(p)).join('') : '<div class="combo-empty">No players found</div>';
-    bindAe();
-  }
-  function bindAe(){
-    $('#aeList').querySelectorAll('[data-add]').forEach(r=>r.addEventListener('click',()=>{
-      const pid=r.dataset.add;
-      if(!s.playerIds.includes(pid)){ s.playerIds.push(pid); DB.saveSquads(); }
-      r.classList.add('sel'); r.querySelector('.actlbl').textContent='Added'; toast('Added');
-    }));
-  }
-  bindAe();
-  $('#aeSearch').addEventListener('input',e=>aeRefresh(e.target.value));
-  $('#aeDone').onclick=()=>{ closeSheet(); render(); };
-}
-function aeRow(p){
-  return '<div class="select-row" data-add="'+p.id+'">'
-    +playerAvatar(p)
-    +'<div class="pos-badge" style="width:38px;height:38px;">'+esc(p.position)+'</div>'
-    +'<div class="info"><div class="nm">'+esc(p.name)+'</div><div class="sub"><span>'+esc(p.nationality||'—')+'</span></div></div>'
-    +'<span class="tag accent actlbl">Add</span>'
-    +'</div>';
-}
+  async function draw(container, sourceBanner) {
+    const list = dom.qs('#matches-list', container);
+    const banner = dom.qs('#matches-source', container);
+    dom.render(list, Array.from({ length: 4 }).map(() => '<div class="skeleton" style="height:150px"></div>').join(''));
 
-/* ============================== LINEUP CREATION FLOW ============================== */
-function openCreateLineupSheet(){
-  if(!DB.squads.length && !DB.players.length){ toast('Add players first'); return; }
-  const squads=DB.squads.slice().sort((a,b)=>a.name.localeCompare(b.name));
-  openSheet(`
-    <h3>New Lineup</h3>
-    ${squads.length?`
-      <div class="section-title" style="margin-top:0">From a Squad</div>
-      <div class="list" style="margin-bottom:14px;">
-        ${squads.map(s=>'<div class="item" data-pick="'+s.id+'" style="cursor:pointer">'
-          +'<div class="pos-badge">'+icon('shield')+'</div>'
-          +'<div class="info"><div class="nm">'+esc(s.name)+'</div><div class="sub"><span>'+s.playerIds.length+' players</span></div></div>'
-          +'<span style="color:var(--muted)">'+icon('chevron')+'</span>'
-          +'</div>').join('')}
-      </div>`:''}
-    ${DB.players.length?`
-      <div class="section-title">From All Players</div>
-      <div class="item" data-pick-all style="cursor:pointer">
-        <div class="pos-badge">${icon('users')}</div>
-        <div class="info"><div class="nm">All Players</div><div class="sub"><span>${DB.players.length} in database</span></div></div>
-        <span style="color:var(--muted)">${icon('chevron')}</span>
-      </div>`:''}
-  `);
-  document.querySelectorAll('[data-pick]').forEach(el=>el.addEventListener('click',()=>{
-    const s=squadById(el.dataset.pick);
-    if(!s||!s.playerIds.length){ toast('This squad has no players'); return; }
-    State.builder={id:null,name:s.name+' — Matchday',formation:FORMATION_NAMES[0],source:'squad',squadId:s.id,xi:[],bench:[],reserves:[],positions:{}};
-    closeSheet(); go('lineupSelectXI');
-  }));
-  document.querySelector('[data-pick-all]')?.addEventListener('click',()=>{
-    State.builder={id:null,name:'',formation:FORMATION_NAMES[0],source:'all',squadId:null,xi:[],bench:[],reserves:[],positions:{}};
-    closeSheet(); go('lineupSelectXI');
-  });
-}
+    const { data, source } = await KH.Api.getFixtures();
+    const filtered = filterByTab(data, activeTab);
 
-/* Select players for the matchday squad (XI + bench + reserves) */
-function renderLineupSelectXI(){
-  const b=State.builder;
-  let pool;
-  if(b.source==='squad'){ const s=squadById(b.squadId); pool=s.playerIds.map(playerById).filter(Boolean); }
-  else pool=DB.players.slice();
-  pool.sort((a,b2)=>a.name.localeCompare(b2.name));
-  const allSel=[...b.xi,...b.bench];
-  return `
-    <div class="counter-pill">
-      <div class="pill">
-        <span>Select matchday players</span>
-        <span>XI + Bench: <span class="c">${allSel.length}</span></span>
-      </div>
-    </div>
-    <div class="list">
-      ${pool.map(p=>{
-        const sel=allSel.includes(p.id);
-        return '<div class="select-row '+(sel?'sel':'')+'" data-toggle="'+p.id+'">'
-          +'<div class="check">'+icon('check')+'</div>'
-          +playerAvatar(p)
-          +'<div class="pos-badge" style="width:38px;height:38px;">'+esc(p.position)+'</div>'
-          +'<div class="info"><div class="nm">'+(p.number!=null&&p.number!==''?'#'+esc(p.number)+' ':'')+esc(p.name)+'</div>'
-          +'<div class="sub"><span>'+esc(p.position)+'</span>'+(p.nationality?'<span>•</span><span>'+esc(p.nationality)+'</span>':'')+'</div></div>'
-          +'</div>';
-      }).join('')}
-    </div>
-    <button class="btn btn-primary" id="toPitch" style="margin-top:18px;">Continue to Matchday →</button>
-  `;
-}
-afterRender.lineupSelectXI = ()=>{
-  const b=State.builder;
-  wrap.querySelectorAll('[data-toggle]').forEach(r=>r.addEventListener('click',()=>{
-    const id=r.dataset.toggle;
-    const inXI=b.xi.indexOf(id); const inBench=b.bench.indexOf(id);
-    if(inXI>=0){ b.xi.splice(inXI,1); r.classList.remove('sel'); }
-    else if(inBench>=0){ b.bench.splice(inBench,1); r.classList.remove('sel'); }
-    else {
-      if(b.xi.length<11) b.xi.push(id);
-      else b.bench.push(id);
-      r.classList.add('sel');
+    if (banner) {
+      banner.textContent = source === 'demo'
+        ? 'Showing demo data — add a football-data.org API key in Settings for live matches.'
+        : source === 'cache' ? 'Showing cached results.' : 'Live from football-data.org';
+      banner.style.display = source === 'demo' ? 'block' : 'none';
     }
-    wrap.querySelector('.pill .c').textContent=[...b.xi,...b.bench].length;
-  }));
-  $('#toPitch').onclick=()=>{
-    if(b.xi.length===0){ toast('Select at least 1 player for the XI'); return; }
-    applyFormation(b, b.formation, true);
-    go('pitch');
-  };
-};
 
-/* ============================== FORMATION ============================== */
-function applyFormation(b, formationName, force){
-  b.formation=formationName;
-  const slots=FORMATIONS[formationName]||[];
-  b.positions=b.positions||{};
-  b.xi.forEach((id,idx)=>{
-    if(force||!b.positions[id]){
-      const slot=slots[idx]||{x:50,y:50};
-      b.positions[id]={x:slot.x,y:slot.y};
-    }
-  });
-}
-
-/* ============================== PITCH SCREEN (Phase 1.5 + 2) ============================== */
-function renderPitch(){
-  const b=State.builder;
-  const xiCount=b.xi.length, benchCount=b.bench.length, resCount=b.reserves.length;
-  const total=xiCount+benchCount+resCount;
-  return `
-    <div class="pitch-screen">
-
-      <!-- Formation bar -->
-      <div class="formation-bar">
-        ${FORMATION_NAMES.map(f=>'<div class="form-chip '+(f===b.formation?'sel':'')+'" data-form="'+f+'">'+f+'</div>').join('')}
-      </div>
-
-      <!-- Matchday stats -->
-      <div class="md-stats">
-        <div class="md-stat"><div class="n">${total}</div><div class="l">Total</div></div>
-        <div class="md-stat"><div class="n">${xiCount}</div><div class="l">Starting XI</div></div>
-        <div class="md-stat"><div class="n">${benchCount}</div><div class="l">Bench</div></div>
-        <div class="md-stat"><div class="n">${resCount}</div><div class="l">Reserves</div></div>
-      </div>
-
-      <!-- Phase 2: Drawing toolbar (hidden until draw mode active) -->
-      <div class="draw-toolbar" id="drawToolbar">
-        <!-- Row 1: Tools -->
-        <div class="draw-toolbar-row">
-          <span class="tb-label">Tool</span>
-          <div class="tb-sep"></div>
-          <button class="tool-btn sel" data-tool="arrow" title="Arrow">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19L19 5"/><path d="M8 5h11v11"/></svg>
-          </button>
-          <button class="tool-btn" data-tool="run" title="Run (curved)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"><path d="M5 19 Q12 5 19 12"/></svg>
-          </button>
-          <button class="tool-btn" data-tool="freehand" title="Freehand">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17c3-3 4-7 8-7s6 5 9 2"/></svg>
-          </button>
-          <button class="tool-btn" data-tool="zone" title="Zone / Rectangle">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>
-          </button>
-          <button class="tool-btn" data-tool="circle" title="Circle zone">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>
-          </button>
-          <button class="tool-btn" data-tool="cross" title="Cross / X mark">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
-          </button>
-          <div class="tb-sep"></div>
-          <button class="tool-btn undo-btn" id="tbUndo" title="Undo">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h10a6 6 0 0 1 0 12H9"/><path d="M3 10l4-4-4-4"/></svg>
-          </button>
-          <button class="tool-btn clear-btn" id="tbClear" title="Clear all">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-          </button>
-        </div>
-        <!-- Row 2: Color + Size -->
-        <div class="draw-toolbar-row">
-          <span class="tb-label">Color</span>
-          <div class="tb-sep"></div>
-          ${['#2bd576','#ef4a5a','#f5a623','#4fc3f7','#fff','#000'].map((c,i)=>
-            '<div class="color-swatch'+(i===0?' sel':'')+'" data-color="'+c+'" style="background:'+c+'" title="'+c+'"></div>'
-          ).join('')}
-          <div class="tb-sep"></div>
-          <span class="tb-label">Size</span>
-          <div class="tb-sep"></div>
-          <div class="size-pill sel" data-size="3">S</div>
-          <div class="size-pill" data-size="5">M</div>
-          <div class="size-pill" data-size="9">L</div>
-        </div>
-      </div>
-
-      <!-- Quick actions -->
-      <div class="quick-actions">
-        <button class="qa-btn accent" id="qaAutoFill">${icon('plus')} Auto-fill XI</button>
-        <button class="qa-btn" id="qaClearXI">${icon('trash')} Clear XI</button>
-        <button class="qa-btn" id="qaResetPos">${icon('refresh')} Reset Positions</button>
-        <button class="qa-btn" id="qaMoveRes">${icon('users')} Unused → Reserves</button>
-        <button class="qa-btn" id="qaDrawMode">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
-          Draw
-        </button>
-        <button class="qa-btn accent" id="qaExport">${icon('download')} Export PNG</button>
-      </div>
-
-      <!-- Scrollable body -->
-      <div class="pitch-body" id="pitchBody">
-
-        <!-- Pitch -->
-        <div class="pitch-holder">
-          <div class="pitch" id="pitch">
-            <div class="line halfway"></div>
-            <div class="center-circle"></div>
-            <div class="center-spot"></div>
-            <div class="box top"></div><div class="box-sm top"></div>
-            <div class="box bottom"></div><div class="box-sm bottom"></div>
-            <canvas id="drawCanvas"></canvas>
-          </div>
-        </div>
-
-        <!-- Bench section -->
-        <div class="squad-section">
-          <div class="squad-section-header">
-            <h3>${icon('users')} Bench <span class="badge">${benchCount}</span></h3>
-          </div>
-          <div class="bench-drop-zone" id="benchDropZone">Drop here to add to bench</div>
-          <div id="benchList">
-            ${b.bench.map(id=>benchPlayerHTML(id,'bench')).join('')}
-          </div>
-        </div>
-
-        <!-- Reserves section -->
-        <div class="squad-section">
-          <div class="squad-section-header">
-            <h3>${icon('users')} Reserves <span class="badge">${resCount}</span></h3>
-          </div>
-          <div class="bench-drop-zone" id="reservesDropZone">Drop here to add to reserves</div>
-          <div id="reservesList">
-            ${b.reserves.map(id=>benchPlayerHTML(id,'reserves')).join('')}
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Save bar (outside pitch-body, part of flex column) -->
-    </div>
-    <div class="pitch-save-bar">
-      <button class="btn btn-ghost btn-sm" id="cancelPitch" style="flex:1">Cancel</button>
-      <button class="btn btn-primary btn-sm" id="saveLineup" style="flex:2">${b.id?'Update':'Save'} Lineup</button>
-    </div>`;
-}
-
-function benchPlayerHTML(id, section){
-  const p=playerById(id); if(!p) return '';
-  return '<div class="bench-player" data-id="'+id+'" data-section="'+section+'" draggable="true">'
-    +benchAvatar(p)
-    +'<div class="bp-num">'+(p.number!=null&&p.number!==''?'#'+esc(p.number):'—')+'</div>'
-    +'<div class="bp-info">'
-      +'<div class="bp-name">'+esc(p.name)+'</div>'
-      +'<div class="bp-sub"><span>'+esc(p.position)+'</span>'+(p.club?'<span>'+esc(p.club)+'</span>':'')+'</div>'
-    +'</div>'
-    +'<div class="bp-pos">'+esc(p.position)+'</div>'
-    +'<div class="bp-acts">'
-      +'<button onclick="openMoveSheet(\''+id+'\',\''+section+'\')" title="Move player"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 9l7-7 7 7"/><path d="M5 15l7 7 7-7"/></svg></button>'
-    +'</div>'
-    +'</div>';
-}
-
-afterRender.pitch = ()=>{
-  const b=State.builder;
-  const pitch=document.getElementById('pitch');
-  const pitchBody=document.getElementById('pitchBody');
-
-  /* ---- Phase 2: Drawing state ---- */
-  const drawState={
-    active:false,
-    tool:'arrow',      // arrow | run | freehand | zone | circle | cross
-    color:'#2bd576',
-    size:3,
-    strokes:[],        // saved strokes for undo
-    current:null,      // stroke in progress
-  };
-  // Restore saved strokes if any
-  if(b.drawStrokes) drawState.strokes=JSON.parse(JSON.stringify(b.drawStrokes));
-
-  /* ---- Place markers for XI ---- */
-  b.xi.forEach(id=>{
-    const p=playerById(id); if(!p) return;
-    const pos=b.positions[id]||{x:50,y:50};
-    const m=document.createElement('div');
-    m.className='marker'; m.dataset.id=id;
-    m.style.left=pos.x+'%'; m.style.top=pos.y+'%';
-    const fl=p.number!=null&&p.number!==''?String(p.number):p.position;
-    const dotInner=p.photo
-      ? '<img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" onerror="this.parentNode.classList.remove(\'has-photo\');this.remove();this.parentNode.textContent=\''+fl+'\'" />'
-      : fl;
-    m.innerHTML='<div class="dot'+(p.photo?' has-photo':'')+'">'+dotInner+'</div>'
-      +'<div class="nm">'+esc(p.name)+'</div>'
-      +'<div class="pos-lbl">'+esc(p.position)+'</div>';
-    pitch.appendChild(m);
-    makeMarkerDraggable(m, pitch, pitchBody, b);
-  });
-
-  /* Formation chips */
-  wrap.querySelectorAll('[data-form]').forEach(c=>c.addEventListener('click',()=>{
-    applyFormation(b,c.dataset.form,true); render();
-  }));
-
-  /* Quick actions */
-  document.getElementById('qaAutoFill')?.addEventListener('click',()=>{
-    autoFillXI(b); applyFormation(b,b.formation,true); render(); toast('XI auto-filled');
-  });
-  document.getElementById('qaClearXI')?.addEventListener('click',()=>{
-    b.bench=[...b.bench,...b.xi]; b.xi=[]; b.positions={}; render(); toast('Starting XI cleared');
-  });
-  document.getElementById('qaResetPos')?.addEventListener('click',()=>{
-    applyFormation(b,b.formation,true); render(); toast('Positions reset');
-  });
-  document.getElementById('qaMoveRes')?.addEventListener('click',()=>{
-    // all players not in XI or bench go to reserves
-    const all=[...b.xi,...b.bench,...b.reserves];
-    const used=new Set([...b.xi,...b.bench]);
-    const unused=all.filter(id=>!used.has(id));
-    // also add any pool players not yet in any list
-    const pool=b.source==='squad'
-      ? (squadById(b.squadId)?.playerIds||[])
-      : DB.players.map(p=>p.id);
-    pool.forEach(id=>{ if(!b.xi.includes(id)&&!b.bench.includes(id)&&!b.reserves.includes(id)) b.reserves.push(id); });
-    unused.forEach(id=>{ if(!b.reserves.includes(id)) b.reserves.push(id); });
-    render(); toast('Unused players moved to Reserves');
-  });
-  document.getElementById('qaExport')?.addEventListener('click',()=>exportLineupPNG(b, drawState));
-
-  /* ---- Phase 2: Draw mode toggle ---- */
-  const drawBtn=document.getElementById('qaDrawMode');
-  const toolbar=document.getElementById('drawToolbar');
-  const canvas=document.getElementById('drawCanvas');
-
-  function resizeCanvas(){
-    canvas.width=pitch.offsetWidth;
-    canvas.height=pitch.offsetHeight;
-    redrawStrokes();
+    dom.render(list, filtered.length
+      ? filtered.map(matchCardHtml).join('')
+      : `<div class="empty-state card">
+          <svg viewBox="0 0 24 24" width="40" height="40"><use href="#icon-matches"></use></svg>
+          <h3>No matches here</h3>
+          <p>Try another tab, or check back closer to kickoff.</p>
+        </div>`);
   }
 
-  function toggleDrawMode(on){
-    drawState.active=on;
-    drawBtn.classList.toggle('draw-active',on);
-    drawBtn.innerHTML=(on
-      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="9" cy="7" r="3"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><path d="M17 8v6M14 11h6"/></svg> Players'
-      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg> Draw');
-    toolbar.classList.toggle('visible',on);
-    canvas.classList.toggle('active',on);
-    // Enable/disable marker pointer events
-    pitch.querySelectorAll('.marker').forEach(m=>{
-      m.style.pointerEvents=on?'none':'auto';
+  function render(container) {
+    dom.render(container, `
+      <div class="section__head">
+        <h2 class="section__title">Matches</h2>
+      </div>
+      <p id="matches-source" class="badge" style="display:none; margin-bottom: var(--sp-4);"></p>
+      <div class="tab-strip" id="matches-tabs">
+        ${TABS.map((t) => `<button class="tab ${t.key === activeTab ? 'is-active' : ''}" data-tab="${t.key}">${t.label}</button>`).join('')}
+      </div>
+      <div class="grid grid--cards" id="matches-list"></div>
+    `);
+
+    dom.on(container, 'click', '[data-tab]', (e, target) => {
+      activeTab = target.dataset.tab;
+      dom.qsa('[data-tab]', container).forEach((b) => b.classList.toggle('is-active', b === target));
+      draw(container);
     });
-    if(on){ resizeCanvas(); toast('Draw mode — tap pitch to annotate'); }
-    else { toast('Player mode'); }
-  }
 
-  drawBtn.addEventListener('click',()=>toggleDrawMode(!drawState.active));
-
-  /* Toolbar: tools */
-  toolbar.querySelectorAll('[data-tool]').forEach(btn=>{
-    btn.addEventListener('click',()=>{
-      toolbar.querySelectorAll('[data-tool]').forEach(b2=>b2.classList.remove('sel'));
-      btn.classList.add('sel');
-      drawState.tool=btn.dataset.tool;
+    dom.on(container, 'click', '.fav-toggle', (e, target) => {
+      e.stopPropagation();
+      const team = JSON.parse(target.dataset.favHome);
+      const added = KH.Storage.toggleFavorite('teams', team);
+      target.classList.toggle('is-active', added);
+      KH.Store.emit(KH.Store.EVENTS.FAVORITES_CHANGED, { kind: 'teams', team, added });
+      dom.toast(added ? `${team.name} added to favorites` : `${team.name} removed from favorites`);
     });
-  });
-  /* Toolbar: colors */
-  toolbar.querySelectorAll('[data-color]').forEach(sw=>{
-    sw.addEventListener('click',()=>{
-      toolbar.querySelectorAll('[data-color]').forEach(s2=>s2.classList.remove('sel'));
-      sw.classList.add('sel');
-      drawState.color=sw.dataset.color;
+
+    dom.on(container, 'click', '.match-card', (e, target) => {
+      if (e.target.closest('.fav-toggle')) return;
+      const id = target.dataset.matchId;
+      KH.Storage.pushRecent({ type: 'match', id, label: `Match ${id}` });
     });
-  });
-  /* Toolbar: sizes */
-  toolbar.querySelectorAll('[data-size]').forEach(pill=>{
-    pill.addEventListener('click',()=>{
-      toolbar.querySelectorAll('[data-size]').forEach(p2=>p2.classList.remove('sel'));
-      pill.classList.add('sel');
-      drawState.size=Number(pill.dataset.size);
+
+    draw(container);
+  }
+
+  KH.Modules = KH.Modules || {};
+  KH.Modules.matches = { render };
+})(window.KH = window.KH || {});
+/**
+ * favorites.module.js — view and manage everything the user has starred.
+ * All data comes from Storage; nothing here calls the network.
+ */
+(function (KH) {
+  'use strict';
+  const { dom } = KH;
+
+  function groupHtml(title, kind, items) {
+    if (!items.length) return '';
+    return `
+      <section class="section">
+        <div class="section__head"><h2 class="section__title">${title}</h2></div>
+        <div class="grid grid--cards">
+          ${items.map((item) => `
+            <div class="card card--hover" style="display:flex; align-items:center; justify-content:space-between; gap: var(--sp-3);">
+              <div style="display:flex; align-items:center; gap: var(--sp-3); min-width:0;">
+                <span class="match-card__crest">${KH.format.initials(item.name)}</span>
+                <span style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${dom.escapeHtml(item.name)}</span>
+              </div>
+              <button class="icon-btn" data-remove-kind="${kind}" data-remove-id="${item.id}" aria-label="Remove favorite">
+                <svg viewBox="0 0 24 24" width="18" height="18"><use href="#icon-trash"></use></svg>
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      </section>`;
+  }
+
+  function render(container) {
+    const favs = KH.Storage.get(KH.Storage.KEYS.FAVORITES);
+    const total = favs.teams.length + favs.players.length + favs.competitions.length;
+
+    dom.render(container, `
+      <div class="section__head"><h2 class="section__title">Favorites</h2></div>
+      ${total === 0 ? `
+        <div class="empty-state card">
+          <svg viewBox="0 0 24 24" width="40" height="40"><use href="#icon-star"></use></svg>
+          <h3>Nothing starred yet</h3>
+          <p>Tap the star on any match in Matches to pin its teams here.</p>
+          <button class="btn btn--primary" data-route="matches">Browse matches</button>
+        </div>` : `
+        ${groupHtml('Teams', 'teams', favs.teams)}
+        ${groupHtml('Players', 'players', favs.players)}
+        ${groupHtml('Competitions', 'competitions', favs.competitions)}
+      `}
+    `);
+
+    dom.on(container, 'click', '[data-remove-kind]', (e, target) => {
+      const kind = target.dataset.removeKind;
+      const id = target.dataset.removeId;
+      const favs2 = KH.Storage.get(KH.Storage.KEYS.FAVORITES);
+      favs2[kind] = favs2[kind].filter((x) => String(x.id) !== String(id));
+      KH.Storage.set(KH.Storage.KEYS.FAVORITES, favs2);
+      KH.Store.emit(KH.Store.EVENTS.FAVORITES_CHANGED, { kind, id, added: false });
+      render(container);
+      dom.toast('Removed from favorites');
     });
-  });
-  /* Undo */
-  document.getElementById('tbUndo')?.addEventListener('click',()=>{
-    if(drawState.strokes.length){ drawState.strokes.pop(); b.drawStrokes=drawState.strokes; redrawStrokes(); }
-    else toast('Nothing to undo');
-  });
-  /* Clear */
-  document.getElementById('tbClear')?.addEventListener('click',()=>{
-    drawState.strokes=[]; b.drawStrokes=[]; redrawStrokes(); toast('Canvas cleared');
-  });
-
-  /* ---- Canvas drawing engine ---- */
-  const ctx2=canvas.getContext('2d');
-
-  function getCanvasPoint(e){
-    const r=canvas.getBoundingClientRect();
-    const t=e.touches?e.touches[0]:e;
-    return {x:(t.clientX-r.left)*(canvas.width/r.width), y:(t.clientY-r.top)*(canvas.height/r.height)};
   }
 
-  function redrawStrokes(){
-    if(!ctx2) return;
-    ctx2.clearRect(0,0,canvas.width,canvas.height);
-    drawState.strokes.forEach(s=>renderStroke(ctx2,s,canvas.width,canvas.height));
+  KH.Modules = KH.Modules || {};
+  KH.Modules.favorites = { render };
+})(window.KH = window.KH || {});
+/**
+ * tactics.module.js — Part 1 scope: a persisted formation library.
+ * The interactive drag-and-drop pitch board is planned for a later part;
+ * this module already proves the storage round-trip it will build on.
+ */
+(function (KH) {
+  'use strict';
+  const { dom } = KH;
+
+  const SHAPES = ['4-3-3', '4-4-2', '3-5-2', '4-2-3-1', '3-4-3'];
+
+  function cardHtml(f) {
+    return `
+      <div class="card card--hover" data-id="${f.id}">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div>
+            <div style="font-family:var(--font-display); font-size:var(--fs-lg);">${dom.escapeHtml(f.name)}</div>
+            <div class="badge" style="margin-top:6px;">${f.shape}</div>
+          </div>
+          <button class="icon-btn" data-delete="${f.id}" aria-label="Delete formation">
+            <svg viewBox="0 0 24 24" width="18" height="18"><use href="#icon-trash"></use></svg>
+          </button>
+        </div>
+      </div>`;
   }
 
-  function renderStroke(c,s,W,H){
-    c.save();
-    c.strokeStyle=s.color; c.fillStyle=s.color;
-    c.lineWidth=s.size; c.lineCap='round'; c.lineJoin='round';
-    const x1=s.x1*W, y1=s.y1*H, x2=s.x2*W, y2=s.y2*H;
+  function render(container) {
+    const formations = KH.Storage.get(KH.Storage.KEYS.FORMATIONS);
 
-    if(s.tool==='arrow'){
-      drawArrow(c,x1,y1,x2,y2,s.size);
-    } else if(s.tool==='run'){
-      drawCurvedArrow(c,x1,y1,x2,y2,s.size);
-    } else if(s.tool==='freehand'){
-      const pts=s.points.map(p=>({x:p.x*W,y:p.y*H}));
-      if(pts.length<2) return;
-      c.beginPath(); c.moveTo(pts[0].x,pts[0].y);
-      for(let i=1;i<pts.length;i++) c.lineTo(pts[i].x,pts[i].y);
-      c.stroke();
-    } else if(s.tool==='zone'){
-      const rx=Math.min(x1,x2),ry=Math.min(y1,y2),rw=Math.abs(x2-x1),rh=Math.abs(y2-y1);
-      c.globalAlpha=0.22; c.fillRect(rx,ry,rw,rh); c.globalAlpha=1;
-      c.lineWidth=s.size; c.strokeRect(rx,ry,rw,rh);
-    } else if(s.tool==='circle'){
-      const rx=Math.abs(x2-x1)/2, ry2=Math.abs(y2-y1)/2;
-      const cx=(x1+x2)/2, cy=(y1+y2)/2;
-      c.beginPath(); c.ellipse(cx,cy,rx,ry2,0,0,Math.PI*2);
-      c.globalAlpha=0.18; c.fill(); c.globalAlpha=1;
-      c.lineWidth=s.size; c.stroke();
-    } else if(s.tool==='cross'){
-      const r=Math.max(10,Math.min(Math.abs(x2-x1),Math.abs(y2-y1))/2);
-      const cx=(x1+x2)/2, cy=(y1+y2)/2;
-      c.lineWidth=s.size+1;
-      c.beginPath(); c.moveTo(cx-r,cy-r); c.lineTo(cx+r,cy+r); c.stroke();
-      c.beginPath(); c.moveTo(cx+r,cy-r); c.lineTo(cx-r,cy+r); c.stroke();
-    }
-    c.restore();
+    dom.render(container, `
+      <div class="section__head">
+        <h2 class="section__title">Tactics</h2>
+      </div>
+      <div class="card" style="margin-bottom: var(--sp-6);">
+        <p style="color:var(--text-secondary); font-size:var(--fs-sm); margin-bottom: var(--sp-4);">
+          Save named formations now — the full drag-and-drop pitch board for placing players is coming in a later build.
+        </p>
+        <div style="display:flex; gap: var(--sp-3); flex-wrap:wrap;">
+          <input id="formation-name" type="text" placeholder="Formation name (e.g. Sunday League 4-3-3)" style="flex:1; min-width:200px; background:var(--bg-surface); border:1px solid var(--border-hairline); border-radius:var(--r-md); padding: var(--sp-3); color:var(--text-primary);">
+          <select id="formation-shape" style="background:var(--bg-surface); border:1px solid var(--border-hairline); border-radius:var(--r-md); padding: var(--sp-3); color:var(--text-primary);">
+            ${SHAPES.map((s) => `<option value="${s}">${s}</option>`).join('')}
+          </select>
+          <button class="btn btn--primary" id="save-formation">Save formation</button>
+        </div>
+      </div>
+      <div class="grid grid--cards" id="formations-list">
+        ${formations.length ? formations.map(cardHtml).join('') : `
+          <div class="empty-state card">
+            <svg viewBox="0 0 24 24" width="40" height="40"><use href="#icon-pitch"></use></svg>
+            <h3>No formations saved</h3>
+            <p>Name a shape above and save it — it'll stay on this device.</p>
+          </div>`}
+      </div>
+    `);
+
+    dom.on(container, 'click', '#save-formation', () => {
+      const nameInput = dom.qs('#formation-name', container);
+      const shapeSelect = dom.qs('#formation-shape', container);
+      const name = nameInput.value.trim();
+      if (!name) { dom.toast('Give your formation a name first'); nameInput.focus(); return; }
+      KH.Storage.addToCollection(KH.Storage.KEYS.FORMATIONS, {
+        id: `f_${Date.now()}`,
+        name,
+        shape: shapeSelect.value,
+        players: [],
+        createdAt: new Date().toISOString(),
+      });
+      dom.toast('Formation saved');
+      render(container);
+    });
+
+    dom.on(container, 'click', '[data-delete]', (e, target) => {
+      KH.Storage.removeFromCollection(KH.Storage.KEYS.FORMATIONS, target.dataset.delete);
+      render(container);
+      dom.toast('Formation deleted');
+    });
   }
 
-  function drawArrow(c,x1,y1,x2,y2,size){
-    const hw=Math.max(size*3,8), hl=Math.max(size*5,14);
-    const angle=Math.atan2(y2-y1,x2-x1);
-    const ex=x2-Math.cos(angle)*hl*0.3, ey=y2-Math.sin(angle)*hl*0.3;
-    c.beginPath(); c.moveTo(x1,y1); c.lineTo(ex,ey); c.stroke();
-    c.beginPath();
-    c.moveTo(x2,y2);
-    c.lineTo(x2-hl*Math.cos(angle-0.4),y2-hl*Math.sin(angle-0.4));
-    c.lineTo(x2-hl*Math.cos(angle+0.4),y2-hl*Math.sin(angle+0.4));
-    c.closePath(); c.fill();
+  KH.Modules = KH.Modules || {};
+  KH.Modules.tactics = { render };
+})(window.KH = window.KH || {});
+/**
+ * compare.module.js — Part 1 scope: saved comparison slots backed by
+ * Storage. Head-to-head stat pulls from the live API arrive once the
+ * Matches/Teams data layer is deepened in a later part.
+ */
+(function (KH) {
+  'use strict';
+  const { dom } = KH;
+
+  function render(container) {
+    const favTeams = KH.Storage.get(KH.Storage.KEYS.FAVORITES).teams;
+    const comparisons = KH.Storage.get(KH.Storage.KEYS.COMPARISONS);
+
+    dom.render(container, `
+      <div class="section__head"><h2 class="section__title">Compare</h2></div>
+
+      ${favTeams.length < 2 ? `
+        <div class="empty-state card">
+          <svg viewBox="0 0 24 24" width="40" height="40"><use href="#icon-compare"></use></svg>
+          <h3>Star two teams to compare</h3>
+          <p>Add at least two teams to Favorites from Matches, then build a comparison here.</p>
+          <button class="btn btn--primary" data-route="matches">Browse matches</button>
+        </div>` : `
+        <div class="card" style="margin-bottom:var(--sp-6); display:flex; gap:var(--sp-3); flex-wrap:wrap; align-items:center;">
+          <select id="team-a" style="flex:1; min-width:160px; background:var(--bg-surface); border:1px solid var(--border-hairline); border-radius:var(--r-md); padding:var(--sp-3); color:var(--text-primary);">
+            ${favTeams.map((t) => `<option value="${t.id}">${dom.escapeHtml(t.name)}</option>`).join('')}
+          </select>
+          <span style="color:var(--text-muted); font-family:var(--font-display);">VS</span>
+          <select id="team-b" style="flex:1; min-width:160px; background:var(--bg-surface); border:1px solid var(--border-hairline); border-radius:var(--r-md); padding:var(--sp-3); color:var(--text-primary);">
+            ${favTeams.map((t, i) => `<option value="${t.id}" ${i === 1 ? 'selected' : ''}>${dom.escapeHtml(t.name)}</option>`).join('')}
+          </select>
+          <button class="btn btn--primary" id="save-comparison">Save comparison</button>
+        </div>
+      `}
+
+      <div class="grid grid--cards" id="comparisons-list">
+        ${comparisons.length ? comparisons.map((c) => `
+          <div class="card" data-id="${c.id}">
+            <div style="display:flex; justify-content:space-between;">
+              <strong>${dom.escapeHtml(c.labelA)} <span style="color:var(--text-muted)">vs</span> ${dom.escapeHtml(c.labelB)}</strong>
+              <button class="icon-btn" data-delete-comp="${c.id}" aria-label="Delete comparison">
+                <svg viewBox="0 0 24 24" width="18" height="18"><use href="#icon-trash"></use></svg>
+              </button>
+            </div>
+          </div>
+        `).join('') : `<p style="color:var(--text-muted); font-size:var(--fs-sm);">Saved comparisons will appear here.</p>`}
+      </div>
+    `);
+
+    dom.on(container, 'click', '#save-comparison', () => {
+      const aId = dom.qs('#team-a', container).value;
+      const bId = dom.qs('#team-b', container).value;
+      if (aId === bId) { dom.toast('Pick two different teams'); return; }
+      const a = favTeams.find((t) => String(t.id) === aId);
+      const b = favTeams.find((t) => String(t.id) === bId);
+      KH.Storage.addToCollection(KH.Storage.KEYS.COMPARISONS, {
+        id: `c_${Date.now()}`, type: 'team', entityIds: [aId, bId],
+        labelA: a.name, labelB: b.name, createdAt: new Date().toISOString(),
+      });
+      dom.toast('Comparison saved');
+      render(container);
+    });
+
+    dom.on(container, 'click', '[data-delete-comp]', (e, target) => {
+      KH.Storage.removeFromCollection(KH.Storage.KEYS.COMPARISONS, target.dataset.deleteComp);
+      render(container);
+    });
   }
 
-  function drawCurvedArrow(c,x1,y1,x2,y2,size){
-    const mx=(x1+x2)/2-(y2-y1)*0.35, my=(y1+y2)/2+(x2-x1)*0.35;
-    const hw=Math.max(size*3,8), hl=Math.max(size*5,14);
-    c.beginPath(); c.moveTo(x1,y1); c.quadraticCurveTo(mx,my,x2,y2);
-    c.setLineDash([size*2.5,size*2]); c.stroke(); c.setLineDash([]);
-    const angle=Math.atan2(y2-my,x2-mx);
-    c.beginPath();
-    c.moveTo(x2,y2);
-    c.lineTo(x2-hl*Math.cos(angle-0.4),y2-hl*Math.sin(angle-0.4));
-    c.lineTo(x2-hl*Math.cos(angle+0.4),y2-hl*Math.sin(angle+0.4));
-    c.closePath(); c.fill();
+  KH.Modules = KH.Modules || {};
+  KH.Modules.compare = { render };
+})(window.KH = window.KH || {});
+/**
+ * settings.module.js — theme, live-data provider, notification prefs,
+ * and local-data management (export / clear). Everything here reads
+ * and writes through KH.Storage; nothing is sent off-device.
+ */
+(function (KH) {
+  'use strict';
+  const { dom } = KH;
+
+  function switchHtml(id, label, checked) {
+    return `
+      <div class="switch-row">
+        <span>${label}</span>
+        <button class="switch ${checked ? 'is-on' : ''}" id="${id}" role="switch" aria-checked="${checked}"></button>
+      </div>`;
   }
 
-  /* Pointer events on canvas */
-  let isDrawing=false, startPt=null;
+  function render(container) {
+    const settings = KH.Storage.get(KH.Storage.KEYS.SETTINGS);
+    const themePref = KH.Theme.get();
 
-  canvas.addEventListener('pointerdown',e=>{
-    if(!drawState.active) return;
-    e.preventDefault(); canvas.setPointerCapture(e.pointerId);
-    isDrawing=true;
-    const pt=getCanvasPoint(e);
-    startPt={x:pt.x/canvas.width, y:pt.y/canvas.height};
-    if(drawState.tool==='freehand'){
-      drawState.current={tool:'freehand',color:drawState.color,size:drawState.size,points:[startPt]};
+    dom.render(container, `
+      <div class="section__head"><h2 class="section__title">Settings</h2></div>
+
+      <section class="section">
+        <h3 style="font-size:var(--fs-sm); color:var(--text-secondary); margin-bottom:var(--sp-3); text-transform:uppercase; letter-spacing:.04em;">Appearance</h3>
+        <div class="card">
+          <div class="field">
+            <label for="theme-select">Theme</label>
+            <select id="theme-select">
+              <option value="dark" ${themePref === 'dark' ? 'selected' : ''}>Dark (floodlight)</option>
+              <option value="light" ${themePref === 'light' ? 'selected' : ''}>Light (matchday)</option>
+              <option value="system" ${themePref === 'system' ? 'selected' : ''}>Match system</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h3 style="font-size:var(--fs-sm); color:var(--text-secondary); margin-bottom:var(--sp-3); text-transform:uppercase; letter-spacing:.04em;">Live data source</h3>
+        <div class="card">
+          <p style="font-size:var(--fs-sm); color:var(--text-secondary); margin-bottom:var(--sp-4);">
+            KoraHub shows demo data until a key is added. Get a free key at
+            <strong>football-data.org</strong> and paste it below — it's stored only on this device.
+          </p>
+          <div class="field">
+            <label for="api-provider">Provider</label>
+            <select id="api-provider">
+              <option value="football-data" ${settings.apiProvider === 'football-data' ? 'selected' : ''}>football-data.org</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="api-key">API key</label>
+            <input id="api-key" type="text" placeholder="Paste your API key" value="${dom.escapeHtml(settings.apiKey || '')}">
+          </div>
+          <button class="btn btn--primary" id="save-api">Save data source</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <h3 style="font-size:var(--fs-sm); color:var(--text-secondary); margin-bottom:var(--sp-3); text-transform:uppercase; letter-spacing:.04em;">Notifications</h3>
+        <div class="card">
+          ${switchHtml('notif-goals', 'Goal alerts for favorite teams', settings.notifications.goals)}
+          ${switchHtml('notif-kickoff', 'Kickoff reminders', settings.notifications.kickoff)}
+          ${switchHtml('notif-results', 'Full-time results digest', settings.notifications.results)}
+        </div>
+      </section>
+
+      <section class="section">
+        <h3 style="font-size:var(--fs-sm); color:var(--text-secondary); margin-bottom:var(--sp-3); text-transform:uppercase; letter-spacing:.04em;">Your data</h3>
+        <div class="card" style="display:flex; flex-direction:column; gap:var(--sp-3);">
+          <p style="font-size:var(--fs-sm); color:var(--text-secondary);">
+            Favorites, formations, notes and comparisons are stored only in this browser. Export a backup or clear everything below.
+          </p>
+          <div style="display:flex; gap:var(--sp-3); flex-wrap:wrap;">
+            <button class="btn btn--ghost" id="export-data">Export data (.json)</button>
+            <button class="btn btn--danger" id="clear-data">Erase all local data</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h3 style="font-size:var(--fs-sm); color:var(--text-secondary); margin-bottom:var(--sp-3); text-transform:uppercase; letter-spacing:.04em;">About</h3>
+        <div class="card" style="font-size:var(--fs-sm); color:var(--text-secondary);">
+          KoraHub is a static, installable web app — all your data lives in this browser's local storage, never on a server.
+        </div>
+      </section>
+    `);
+
+    dom.on(container, 'change', '#theme-select', (e, target) => {
+      KH.Theme.set(target.value);
+      KH.Store.emit(KH.Store.EVENTS.THEME_CHANGED, target.value);
+    });
+
+    dom.on(container, 'click', '#save-api', () => {
+      const provider = dom.qs('#api-provider', container).value;
+      const key = dom.qs('#api-key', container).value.trim();
+      const s = KH.Storage.get(KH.Storage.KEYS.SETTINGS);
+      s.apiProvider = provider;
+      s.apiKey = key;
+      KH.Storage.set(KH.Storage.KEYS.SETTINGS, s);
+      KH.Api.clearCache();
+      KH.Store.emit(KH.Store.EVENTS.SETTINGS_CHANGED, s);
+      dom.toast(key ? 'Live data source saved' : 'Cleared — showing demo data');
+    });
+
+    dom.on(container, 'click', '.switch', (e, target) => {
+      const map = { 'notif-goals': 'goals', 'notif-kickoff': 'kickoff', 'notif-results': 'results' };
+      const field = map[target.id];
+      if (!field) return;
+      const s = KH.Storage.get(KH.Storage.KEYS.SETTINGS);
+      s.notifications[field] = !s.notifications[field];
+      KH.Storage.set(KH.Storage.KEYS.SETTINGS, s);
+      target.classList.toggle('is-on', s.notifications[field]);
+      target.setAttribute('aria-checked', String(s.notifications[field]));
+    });
+
+    dom.on(container, 'click', '#export-data', () => {
+      const data = KH.Storage.exportAll();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'korahub-backup.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      dom.toast('Backup downloaded');
+    });
+
+    dom.on(container, 'click', '#clear-data', () => {
+      if (!confirm('This removes all favorites, formations, notes and comparisons from this device. Continue?')) return;
+      KH.Storage.clearAll();
+      KH.Theme.set('dark');
+      dom.toast('Local data erased');
+      render(container);
+    });
+  }
+
+  KH.Modules = KH.Modules || {};
+  KH.Modules.settings = { render };
+})(window.KH = window.KH || {});
+/**
+ * router.js
+ * ----------
+ * Minimal hash-based router. Keeps KoraHub a single static HTML file
+ * deployable to GitHub Pages (or wrapped in an Android WebView) with
+ * no server-side routing required.
+ *
+ * Exposed on window.KH.Router
+ */
+(function (KH) {
+  'use strict';
+
+  const DEFAULT_ROUTE = 'home';
+  const VALID_ROUTES = ['home', 'matches', 'favorites', 'tactics', 'compare', 'settings'];
+
+  function currentRoute() {
+    const hash = window.location.hash.replace(/^#\/?/, '');
+    return VALID_ROUTES.includes(hash) ? hash : DEFAULT_ROUTE;
+  }
+
+  function updateNavHighlight(route) {
+    KH.dom.qsa('.nav-item, .icon-btn[data-route]').forEach((btn) => {
+      const isActive = btn.dataset.route === route;
+      btn.classList.toggle('is-active', isActive && btn.classList.contains('nav-item'));
+      if (btn.classList.contains('nav-item')) {
+        if (isActive) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  function navigate(route) {
+    if (!VALID_ROUTES.includes(route)) route = DEFAULT_ROUTE;
+    if (window.location.hash !== `#/${route}`) {
+      window.location.hash = `#/${route}`;
     } else {
-      drawState.current={tool:drawState.tool,color:drawState.color,size:drawState.size,x1:startPt.x,y1:startPt.y,x2:startPt.x,y2:startPt.y};
+      renderRoute(route);
     }
-  },{passive:false});
-
-  canvas.addEventListener('pointermove',e=>{
-    if(!isDrawing||!drawState.current) return;
-    e.preventDefault();
-    const pt=getCanvasPoint(e);
-    const nx=pt.x/canvas.width, ny=pt.y/canvas.height;
-    if(drawState.tool==='freehand'){
-      drawState.current.points.push({x:nx,y:ny});
-    } else {
-      drawState.current.x2=nx; drawState.current.y2=ny;
-    }
-    // Live preview
-    redrawStrokes();
-    renderStroke(ctx2,drawState.current,canvas.width,canvas.height);
-  },{passive:false});
-
-  canvas.addEventListener('pointerup',e=>{
-    if(!isDrawing||!drawState.current) return;
-    isDrawing=false;
-    // Only save if stroke has meaningful size
-    const s=drawState.current;
-    const hasSize = s.tool==='freehand'
-      ? s.points.length>2
-      : (Math.abs(s.x2-s.x1)>0.01||Math.abs(s.y2-s.y1)>0.01);
-    if(hasSize){ drawState.strokes.push(s); b.drawStrokes=drawState.strokes; }
-    drawState.current=null;
-    redrawStrokes();
-  });
-
-  /* Pitch drop zone for dragging from bench */
-  setupPitchDrop(pitch, b);
-
-  /* Bench drop zone */
-  setupBenchDrop(document.getElementById('benchDropZone'),'bench', b);
-  setupBenchDrop(document.getElementById('reservesDropZone'),'reserves', b);
-
-  /* Wire HTML5 drag events on bench/reserves player cards */
-  document.querySelectorAll('.bench-player[draggable]').forEach(card=>{
-    card.addEventListener('dragstart',e=>{
-      e.dataTransfer.setData('text/plain', card.dataset.id);
-      e.dataTransfer.setData('text/section', card.dataset.section);
-      e.dataTransfer.effectAllowed='move';
-      card.classList.add('dragging');
-    });
-    card.addEventListener('dragend',()=>card.classList.remove('dragging'));
-  });
-
-  /* Touch drag for bench→pitch/bench/reserves on mobile */
-  setupTouchDrag(b, pitch);
-
-  /* Save / cancel */
-  document.getElementById('saveLineup')?.addEventListener('click',()=>openSaveLineupSheet());
-  document.getElementById('cancelPitch')?.addEventListener('click',()=>{ State.builder=null; back(); });
-};
-
-/* Auto-fill XI with best-position players */
-function autoFillXI(b){
-  const pool=[...b.xi,...b.bench,...b.reserves];
-  if(!pool.length) return;
-  const slots=FORMATIONS[b.formation]||[];
-  const needed=Math.min(11,slots.length);
-  const used=new Set();
-  const xi=[];
-  // Try to match by role
-  slots.slice(0,needed).forEach(slot=>{
-    const match=pool.find(id=>!used.has(id)&&playerById(id)?.position===slot.role);
-    if(match){ xi.push(match); used.add(match); }
-  });
-  // Fill remaining slots with any unused player
-  pool.forEach(id=>{ if(!used.has(id)&&xi.length<needed){ xi.push(id); used.add(id); } });
-  const movedToBench=b.xi.filter(id=>!xi.includes(id));
-  const movedToXI=xi.filter(id=>!b.xi.includes(id));
-  // Remove from bench/reserves those now in XI
-  b.bench=b.bench.filter(id=>!xi.includes(id));
-  b.reserves=b.reserves.filter(id=>!xi.includes(id));
-  // Return displaced XI to bench
-  movedToBench.forEach(id=>{ if(!b.bench.includes(id)&&!b.reserves.includes(id)) b.bench.push(id); });
-  b.xi=xi;
-}
-
-/* Draggable markers on pitch */
-function makeMarkerDraggable(marker, pitch, pitchBody, b){
-  let dragging=false, startX,startY,baseLeft,baseTop,rect,longPressTimer;
-
-  function onDown(e){
-    rect=pitch.getBoundingClientRect();
-    const pt=getPoint(e);
-    startX=pt.x; startY=pt.y;
-    baseLeft=parseFloat(marker.style.left); baseTop=parseFloat(marker.style.top);
-    longPressTimer=setTimeout(()=>{
-      dragging=true; marker.classList.add('dragging');
-      marker.setPointerCapture?.(e.pointerId);
-    },120);
-    e.preventDefault();
   }
-  function onMove(e){
-    clearTimeout(longPressTimer);
-    if(!dragging) return;
-    const pt=getPoint(e);
-    let nx=baseLeft+((pt.x-startX)/rect.width)*100;
-    let ny=baseTop+((pt.y-startY)/rect.height)*100;
-    nx=Math.max(4,Math.min(96,nx)); ny=Math.max(3,Math.min(97,ny));
-    marker.style.left=nx+'%'; marker.style.top=ny+'%';
-    e.preventDefault();
-  }
-  function onUp(e){
-    clearTimeout(longPressTimer);
-    if(!dragging){
-      // Tap = open move sheet
-      openMoveSheet(marker.dataset.id,'xi');
+
+  function renderRoute(route) {
+    const root = KH.dom.qs('#view-root');
+    const mod = KH.Modules[route];
+    updateNavHighlight(route);
+    if (!mod || typeof mod.render !== 'function') {
+      root.innerHTML = `<div class="empty-state"><h3>Coming soon</h3><p>This section is on its way.</p></div>`;
       return;
     }
-    dragging=false; marker.classList.remove('dragging');
-    b.positions[marker.dataset.id]={x:parseFloat(marker.style.left),y:parseFloat(marker.style.top)};
-    // Check if dropped outside pitch -> move to bench
-    if(e && e.type!=='pointercancel'){
-      const pt=getPoint(e);
-      const pr=pitch.getBoundingClientRect();
-      if(pt.x<pr.left||pt.x>pr.right||pt.y<pr.top||pt.y>pr.bottom){
-        movePlayer(marker.dataset.id,'xi','bench',b);
-        return;
-      }
-    }
+    root.scrollTop = 0;
+    mod.render(root);
+    KH.Store.emit(KH.Store.EVENTS.ROUTE_CHANGED, route);
   }
-  function getPoint(e){ if(e.touches&&e.touches[0]) return {x:e.touches[0].clientX,y:e.touches[0].clientY}; return {x:e.clientX,y:e.clientY}; }
-  marker.addEventListener('pointerdown',onDown,{passive:false});
-  marker.addEventListener('pointermove',onMove,{passive:false});
-  marker.addEventListener('pointerup',onUp);
-  marker.addEventListener('pointercancel',onUp);
-}
 
-/* Pitch drop zone - accept bench players being dragged */
-function setupPitchDrop(pitch, b){
-  pitch.addEventListener('dragover',e=>{ e.preventDefault(); pitch.classList.add('drag-over'); });
-  pitch.addEventListener('dragleave',()=>pitch.classList.remove('drag-over'));
-  pitch.addEventListener('drop',e=>{
-    e.preventDefault(); pitch.classList.remove('drag-over');
-    const id=e.dataTransfer?.getData('text/plain');
-    if(!id) return;
-    const rect=pitch.getBoundingClientRect();
-    const x=((e.clientX-rect.left)/rect.width)*100;
-    const y=((e.clientY-rect.top)/rect.height)*100;
-    const from=e.dataTransfer.getData('text/section')||'bench';
-    if(b.xi.length<11||from==='xi'){
-      movePlayer(id,from,'xi',b);
-      b.positions[id]={x:Math.max(4,Math.min(96,x)),y:Math.max(3,Math.min(97,y))};
-      render();
-    } else { toast('Starting XI is full (11 players max)'); }
-  });
-}
-
-function setupBenchDrop(zone, section, b){
-  zone.addEventListener('dragover',e=>{ e.preventDefault(); zone.classList.add('active'); });
-  zone.addEventListener('dragleave',()=>zone.classList.remove('active'));
-  zone.addEventListener('drop',e=>{
-    e.preventDefault(); zone.classList.remove('active');
-    const id=e.dataTransfer?.getData('text/plain');
-    const from=e.dataTransfer?.getData('text/section')||'xi';
-    if(id) { movePlayer(id,from,section,b); render(); }
-  });
-}
-
-function movePlayer(id, from, to, b){
-  if(from===to) return;
-  // Remove from source
-  if(from==='xi'){ b.xi=b.xi.filter(x=>x!==id); delete b.positions[id]; }
-  else if(from==='bench') b.bench=b.bench.filter(x=>x!==id);
-  else if(from==='reserves') b.reserves=b.reserves.filter(x=>x!==id);
-  // Add to destination
-  if(to==='xi'){
-    if(b.xi.length>=11){ toast('XI is full'); b.bench.push(id); return; }
-    b.xi.push(id);
-    const slots=FORMATIONS[b.formation]||[];
-    const slot=slots[b.xi.length-1]||{x:50,y:50};
-    b.positions[id]={x:slot.x,y:slot.y};
-  } else if(to==='bench'){ b.bench.push(id); }
-  else if(to==='reserves'){ b.reserves.push(id); }
-}
-
-/* Move player sheet (tap on bench/pitch player) */
-function openMoveSheet(id, currentSection){
-  const p=playerById(id); if(!p) return;
-  const b=State.builder;
-  const opts=[];
-  if(currentSection!=='xi') opts.push({to:'xi',label:'Move to Starting XI',sub:'Add to the pitch'});
-  if(currentSection!=='bench') opts.push({to:'bench',label:'Move to Bench',sub:'Substitute player'});
-  if(currentSection!=='reserves') opts.push({to:'reserves',label:'Move to Reserves',sub:'Not in matchday squad'});
-
-  openSheet(`
-    <h3>${esc(p.name)}</h3>
-    <p style="color:var(--muted);font-size:13px;margin:0 0 14px;">${esc(p.position)}${p.number!=null&&p.number!==''?' · #'+esc(p.number):''}</p>
-    ${opts.map(o=>`
-      <div class="move-btn" data-move-to="${o.to}">
-        <div class="move-ico">${icon(o.to==='xi'?'pitch':o.to==='bench'?'users':'minus')}</div>
-        <div class="move-info"><strong>${esc(o.label)}</strong><span>${esc(o.sub)}</span></div>
-      </div>`).join('')}
-    <button class="btn btn-ghost" style="margin-top:6px;" id="cancelMove">Cancel</button>
-  `);
-  $('#cancelMove').onclick=closeSheet;
-  document.querySelectorAll('[data-move-to]').forEach(el=>{
-    el.addEventListener('click',()=>{
-      movePlayer(id,currentSection,el.dataset.moveTo,b);
-      if(el.dataset.moveTo==='xi') applyFormation(b,b.formation,false);
-      closeSheet(); render(); toast('Moved to '+el.dataset.moveTo);
+  function init() {
+    window.addEventListener('hashchange', () => renderRoute(currentRoute()));
+    // Delegate all [data-route] clicks app-wide to hash navigation.
+    KH.dom.on(document.body, 'click', '[data-route]', (e, target) => {
+      e.preventDefault();
+      navigate(target.dataset.route);
     });
-  });
-}
+    renderRoute(currentRoute());
+  }
 
-/* Save lineup */
-function openSaveLineupSheet(){
-  const b=State.builder;
-  openSheet(`
-    <h3>${b.id?'Update Lineup':'Save Lineup'}</h3>
-    <div class="field">
-      <label>Lineup name</label>
-      <input id="luName" placeholder="e.g. Algeria vs France" value="${esc(b.name||'')}" />
-    </div>
-    <div class="field"><label>Formation</label><input id="luForm" value="${esc(b.formation)}" disabled style="opacity:.7" /></div>
-    <button class="btn btn-primary" id="confirmSave">${b.id?'Update':'Save'}</button>
-  `);
-  $('#luName').focus();
-  $('#confirmSave').onclick=()=>{
-    const name=$('#luName').value.trim();
-    if(!name){ toast('Enter a name'); return; }
-    const now=Date.now();
-    const data={
-      name, formation:b.formation,
-      xi:b.xi.slice(), bench:b.bench.slice(), reserves:b.reserves.slice(),
-      positions:JSON.parse(JSON.stringify(b.positions||{})),
-      drawStrokes:JSON.parse(JSON.stringify(b.drawStrokes||[])),
-      playerIds:b.xi.slice()
-    };
-    if(b.id){
-      const lu=lineupById(b.id);
-      Object.assign(lu,{...data,modified:now});
-      DB.saveLineups(); toast('Lineup updated');
-    } else {
-      const lu={id:DB.uid(),...data,created:now,modified:now};
-      DB.lineups.push(lu); b.id=lu.id; DB.saveLineups(); toast('Lineup saved');
+  KH.Router = { init, navigate, currentRoute };
+})(window.KH = window.KH || {});
+/**
+ * app.js
+ * -------
+ * Application entry point. Boots services in dependency order, wires up
+ * the persistent chrome (theme toggle, live ticker), and starts routing.
+ */
+(function (KH) {
+  'use strict';
+
+  const TICKER_REFRESH_MS = 45 * 1000;
+
+  function tickerItemHtml(m) {
+    const live = KH.format.isLive(m.status);
+    return `
+      <span class="ticker__item ${live ? 'ticker__item--live' : ''}">
+        <strong>${KH.dom.escapeHtml(m.home.tla || m.home.name)}</strong>
+        <span class="tk-score">${m.score.home ?? '-'} - ${m.score.away ?? '-'}</span>
+        <strong>${KH.dom.escapeHtml(m.away.tla || m.away.name)}</strong>
+      </span>`;
+  }
+
+  async function refreshTicker() {
+    const track = KH.dom.qs('#ticker-track');
+    if (!track) return;
+    const { data } = await KH.Api.getLiveMatches();
+    const items = data.length ? data : (await KH.Api.getFixtures()).data.slice(0, 6);
+    if (!items.length) {
+      track.innerHTML = `<span class="ticker__item ticker__item--placeholder">No matches to show right now</span>`;
+      return;
     }
-    closeSheet(); State.history=[]; go('lineups',{push:false});
-  };
-}
-
-/* ============================== LINEUPS LIST ============================== */
-function renderLineups(){
-  const list=DB.lineups.slice().sort((a,b)=>b.modified-a.modified);
-  if(!list.length) return emptyState('list','No saved lineups yet.','Create one from the Home screen.');
-  return `
-    <button class="btn btn-primary" id="newLineupBtn" style="margin-bottom:16px;">${icon('plus')} New Lineup</button>
-    <div class="list">${list.map(lineupItemHTML).join('')}</div>`;
-}
-function lineupItemHTML(l){
-  const xi=(l.xi||l.playerIds||[]).length;
-  const bench=(l.bench||[]).length;
-  const res=(l.reserves||[]).length;
-  return `
-    <div class="item" style="align-items:flex-start;flex-direction:column;gap:12px;">
-      <div style="display:flex;align-items:center;gap:12px;width:100%;">
-        <div class="pos-badge">${icon('pitch')}</div>
-        <div class="info">
-          <div class="nm">${esc(l.name)}</div>
-          <div class="sub">
-            <span class="tag accent">${esc(l.formation)}</span>
-            <span>${xi} XI</span>
-            <span>· ${bench} bench</span>
-            ${res?'<span>· '+res+' res</span>':''}
-          </div>
-        </div>
-      </div>
-      <div class="sub" style="color:var(--muted);font-size:11px;width:100%;">
-        Created ${fmtDate(l.created)} · Modified ${fmtDate(l.modified)}
-      </div>
-      <div class="btn-row" style="width:100%;">
-        <button class="btn btn-ghost btn-sm" data-open="${l.id}" style="flex:1">Open</button>
-        <button class="icon-btn" data-rename="${l.id}" aria-label="Rename">${icon('edit')}</button>
-        <button class="icon-btn" data-dup="${l.id}" aria-label="Duplicate">${icon('copy')}</button>
-        <button class="icon-btn danger" data-del-lu="${l.id}" aria-label="Delete">${icon('trash')}</button>
-      </div>
-    </div>`;
-}
-afterRender.lineups = ()=>{
-  $('#newLineupBtn')?.addEventListener('click',()=>{ State.history=['lineups']; openCreateLineupSheet(); });
-  wrap.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openLineup(b.dataset.open)));
-  wrap.querySelectorAll('[data-rename]').forEach(b=>b.addEventListener('click',()=>renameLineup(b.dataset.rename)));
-  wrap.querySelectorAll('[data-dup]').forEach(b=>b.addEventListener('click',()=>duplicateLineup(b.dataset.dup)));
-  wrap.querySelectorAll('[data-del-lu]').forEach(b=>b.addEventListener('click',()=>deleteLineup(b.dataset.delLu)));
-};
-function openLineup(id){
-  const l=lineupById(id); if(!l) return;
-  // Support both old format (playerIds only) and new format (xi/bench/reserves)
-  const xi=l.xi||l.playerIds||[];
-  State.builder={
-    id:l.id, name:l.name, formation:l.formation, source:'saved', squadId:null,
-    xi:xi.slice(), bench:(l.bench||[]).slice(), reserves:(l.reserves||[]).slice(),
-    positions:JSON.parse(JSON.stringify(l.positions||{})),
-    drawStrokes:JSON.parse(JSON.stringify(l.drawStrokes||[]))
-  };
-  State.history=['lineups']; go('pitch');
-}
-function renameLineup(id){
-  const l=lineupById(id); if(!l) return;
-  openSheet(`
-    <h3>Rename Lineup</h3>
-    <div class="field"><label>Name</label><input id="rnInput" value="${esc(l.name)}" /></div>
-    <button class="btn btn-primary" id="rnSave">Save</button>`);
-  $('#rnInput').focus();
-  $('#rnSave').onclick=()=>{ const v=$('#rnInput').value.trim(); if(!v){toast('Enter a name');return;} l.name=v; l.modified=Date.now(); DB.saveLineups(); closeSheet(); render(); toast('Renamed'); };
-}
-function duplicateLineup(id){
-  const l=lineupById(id); if(!l) return;
-  const now=Date.now();
-  DB.lineups.push({
-    id:DB.uid(),name:l.name+' (Copy)',formation:l.formation,
-    xi:(l.xi||l.playerIds||[]).slice(), bench:(l.bench||[]).slice(), reserves:(l.reserves||[]).slice(),
-    playerIds:(l.playerIds||[]).slice(),
-    positions:JSON.parse(JSON.stringify(l.positions||{})),
-    created:now,modified:now
-  });
-  DB.saveLineups(); render(); toast('Lineup duplicated');
-}
-function deleteLineup(id){
-  const l=lineupById(id); if(!l) return;
-  openSheet(`
-    <h3>Delete lineup?</h3>
-    <p style="color:var(--muted);margin:0 0 18px;font-size:14px;">"${esc(l.name)}" will be permanently removed.</p>
-    <div class="btn-row"><button class="btn btn-ghost" id="cancelX">Cancel</button><button class="btn btn-danger" id="confirmX">Delete</button></div>`);
-  $('#cancelX').onclick=closeSheet;
-  $('#confirmX').onclick=()=>{ DB.lineups=DB.lineups.filter(x=>x.id!==id); DB.saveLineups(); closeSheet(); render(); toast('Deleted'); };
-}
-
-/* ============================== SHEET ============================== */
-const overlay=document.getElementById('sheetOverlay');
-const sheet=document.getElementById('sheet');
-function openSheet(html){ sheet.innerHTML='<div class="sheet-handle"></div>'+html; overlay.classList.add('open'); }
-function closeSheet(){ overlay.classList.remove('open'); }
-overlay.addEventListener('click',e=>{ if(e.target===overlay) closeSheet(); });
-
-/* ============================== UI HELPERS ============================== */
-function emptyState(ic,title,sub){
-  return '<div class="empty">'+icon(ic)+'<p><strong>'+esc(title)+'</strong><br>'+esc(sub)+'</p></div>';
-}
-function icon(name){
-  const s='viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
-  const paths={
-    'user-plus':'<circle cx="9" cy="7" r="3"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><path d="M17 8v6M14 11h6"/>',
-    'shield':'<path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/>',
-    'pitch':'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="3"/>',
-    'list':'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
-    'search':'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
-    'edit':'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
-    'trash':'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
-    'plus':'<path d="M12 5v14M5 12h14"/>',
-    'minus':'<path d="M5 12h14"/>',
-    'users':'<circle cx="9" cy="7" r="3"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><path d="M16 3.5a3 3 0 0 1 0 6"/><path d="M21 21v-1a6 6 0 0 0-4-5.6"/>',
-    'chevron':'<path d="M9 6l6 6-6 6"/>',
-    'check':'<path d="M20 6 9 17l-5-5"/>',
-    'copy':'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
-    'download':'<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>',
-    'refresh':'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'
-  };
-  return '<svg '+s+'>'+( paths[name]||'')+'</svg>';
-}
-
-/* ============================== TOUCH DRAG (mobile bench→pitch) ============================== */
-function setupTouchDrag(b, pitch){
-  const pitchBody = document.getElementById('pitchBody');
-  let ghost=null, dragging=null, fromSection=null, startTouch=null, moved=false;
-
-  function createGhost(card){
-    const g=card.cloneNode(true);
-    g.style.cssText='position:fixed;z-index:999;pointer-events:none;opacity:.85;width:'+card.offsetWidth+'px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.5);transform:scale(1.04);transition:none;';
-    document.body.appendChild(g);
-    return g;
-  }
-  function removeGhost(){ if(ghost){ ghost.remove(); ghost=null; } }
-
-  function getDropTarget(x, y){
-    const pitch2=document.getElementById('pitch');
-    const pr=pitch2?.getBoundingClientRect();
-    if(pr && x>=pr.left&&x<=pr.right&&y>=pr.top&&y<=pr.bottom) return {type:'xi',rect:pr};
-    const bz=document.getElementById('benchDropZone');
-    const br=bz?.getBoundingClientRect();
-    if(br && x>=br.left&&x<=br.right&&y>=br.top&&y<=br.bottom) return {type:'bench'};
-    const rz=document.getElementById('reservesDropZone');
-    const rr=rz?.getBoundingClientRect();
-    if(rr && x>=rr.left&&x<=rr.right&&y>=rr.top&&y<=rr.bottom) return {type:'reserves'};
-    return null;
+    // Duplicate the list so the CSS marquee (-50%) loops seamlessly.
+    const html = items.map(tickerItemHtml).join('');
+    track.innerHTML = html + html;
   }
 
-  pitchBody.addEventListener('touchstart',e=>{
-    const card=e.target.closest('.bench-player[draggable]');
-    if(!card) return;
-    startTouch=e.touches[0];
-    dragging=card;
-    fromSection=card.dataset.section;
-    moved=false;
-  },{passive:true});
+  function wireThemeToggle() {
+    const btn = KH.dom.qs('#theme-toggle');
+    if (btn) btn.addEventListener('click', () => KH.Theme.toggle());
+  }
 
-  pitchBody.addEventListener('touchmove',e=>{
-    if(!dragging) return;
-    const t=e.touches[0];
-    if(!moved && Math.abs(t.clientX-startTouch.clientX)<6 && Math.abs(t.clientY-startTouch.clientY)<6) return;
-    if(!ghost){ ghost=createGhost(dragging); dragging.style.opacity='0.3'; }
-    moved=true;
-    ghost.style.left=(t.clientX - ghost.offsetWidth/2)+'px';
-    ghost.style.top=(t.clientY - ghost.offsetHeight/2)+'px';
-
-    // Highlight drop targets
-    const target=getDropTarget(t.clientX, t.clientY);
-    document.getElementById('pitch')?.classList.toggle('drag-over', target?.type==='xi');
-    document.getElementById('benchDropZone')?.classList.toggle('active', target?.type==='bench');
-    document.getElementById('reservesDropZone')?.classList.toggle('active', target?.type==='reserves');
-    e.preventDefault();
-  },{passive:false});
-
-  pitchBody.addEventListener('touchend',e=>{
-    if(!dragging) return;
-    const id=dragging.dataset.id;
-    // Clear highlights
-    document.getElementById('pitch')?.classList.remove('drag-over');
-    document.getElementById('benchDropZone')?.classList.remove('active');
-    document.getElementById('reservesDropZone')?.classList.remove('active');
-
-    if(moved && ghost){
-      const t=e.changedTouches[0];
-      const target=getDropTarget(t.clientX, t.clientY);
-      if(target){
-        if(target.type==='xi'){
-          if(b.xi.length>=11 && fromSection!=='xi'){ toast('XI is full (11 max)'); }
-          else {
-            const pr=target.rect;
-            const x=((t.clientX-pr.left)/pr.width)*100;
-            const y=((t.clientY-pr.top)/pr.height)*100;
-            movePlayer(id, fromSection, 'xi', b);
-            b.positions[id]={x:Math.max(4,Math.min(96,x)), y:Math.max(3,Math.min(97,y))};
-            render();
-          }
-        } else {
-          movePlayer(id, fromSection, target.type, b);
-          render();
-        }
+  function wireSearch() {
+    const input = KH.dom.qs('#global-search');
+    if (!input) return;
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && input.value.trim()) {
+        KH.dom.toast(`Search is arriving in a later update — try Matches or Favorites for now.`);
       }
-    }
-    dragging.style.opacity='';
-    removeGhost();
-    dragging=null; fromSection=null; moved=false; startTouch=null;
-  });
-}
-
-/* ============================== EXPORT PNG ============================== */
-function roundRect(ctx,x,y,w,h,r){
-  ctx.beginPath();
-  ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
-  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
-  ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
-  ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);
-  ctx.closePath();
-}
-
-async function loadImage(src){
-  return new Promise(res=>{
-    const img=new Image(); img.crossOrigin='anonymous';
-    img.onload=()=>res(img); img.onerror=()=>res(null);
-    img.src=src;
-  });
-}
-
-async function exportLineupPNG(b, drawState){
-  toast('Generating image…');
-  const W=800, PAD=28, ROW=58;
-  const benchList=b.bench.map(playerById).filter(Boolean);
-  const resList=b.reserves.map(playerById).filter(Boolean);
-  const PITCH_H=1040;
-  const HEADER_H=88;
-  const benchH=benchList.length?(44+benchList.length*ROW):0;
-  const resH=resList.length?(44+resList.length*ROW):0;
-  const FOOTER_H=44;
-  const H=PAD+HEADER_H+PITCH_H+benchH+resH+FOOTER_H+PAD;
-
-  const canvas=document.createElement('canvas');
-  canvas.width=W; canvas.height=H;
-  const ctx=canvas.getContext('2d');
-  const FONT='-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
-
-  // --- BG ---
-  ctx.fillStyle='#0b0f14'; ctx.fillRect(0,0,W,H);
-
-  // --- HEADER ---
-  let y=PAD;
-  // Accent line
-  const grad=ctx.createLinearGradient(PAD,0,W-PAD,0);
-  grad.addColorStop(0,'#2bd576'); grad.addColorStop(1,'rgba(43,213,118,0)');
-  ctx.fillStyle=grad; ctx.fillRect(PAD,y,W-PAD*2,3); y+=14;
-  ctx.fillStyle='#eef3f8'; ctx.font='bold 30px '+FONT; ctx.textAlign='center';
-  ctx.fillText(b.name||'Lineup',W/2,y+32); y+=40;
-  ctx.fillStyle='#2bd576'; ctx.font='bold 16px '+FONT;
-  ctx.fillText(b.formation,W/2-80,y+20);
-  ctx.fillStyle='#8a99a8'; ctx.font='14px '+FONT;
-  ctx.fillText(b.xi.length+' Starting XI',W/2,y+20);
-  ctx.fillText(benchList.length+' Bench · '+resList.length+' Reserves',W/2+90,y+20);
-  y+=HEADER_H-40;
-
-  // --- PITCH ---
-  const PX=PAD, PY=y, PW=W-PAD*2, PH=PITCH_H;
-  // Stripes
-  const stripeH=PH/10;
-  for(let i=0;i<10;i++){
-    ctx.fillStyle=i%2===0?'#1f7a44':'#196a3a';
-    ctx.fillRect(PX,PY+i*stripeH,PW,stripeH);
-  }
-  // Border
-  ctx.strokeStyle='rgba(255,255,255,0.55)'; ctx.lineWidth=3;
-  ctx.strokeRect(PX,PY,PW,PH);
-  // Halfway
-  ctx.beginPath(); ctx.moveTo(PX,PY+PH/2); ctx.lineTo(PX+PW,PY+PH/2);
-  ctx.strokeStyle='rgba(255,255,255,0.45)'; ctx.lineWidth=2; ctx.stroke();
-  // Centre circle
-  ctx.beginPath(); ctx.arc(PX+PW/2,PY+PH/2,PW*0.16,0,Math.PI*2);
-  ctx.strokeStyle='rgba(255,255,255,0.45)'; ctx.lineWidth=2; ctx.stroke();
-  // Centre spot
-  ctx.beginPath(); ctx.arc(PX+PW/2,PY+PH/2,5,0,Math.PI*2);
-  ctx.fillStyle='rgba(255,255,255,0.55)'; ctx.fill();
-  // Penalty boxes
-  ctx.strokeStyle='rgba(255,255,255,0.45)'; ctx.lineWidth=2;
-  const bw=PW*0.58, bh=PH*0.14, bw2=PW*0.30, bh2=PH*0.065;
-  ctx.strokeRect(PX+(PW-bw)/2, PY, bw, bh);
-  ctx.strokeRect(PX+(PW-bw)/2, PY+PH-bh, bw, bh);
-  ctx.strokeRect(PX+(PW-bw2)/2, PY, bw2, bh2);
-  ctx.strokeRect(PX+(PW-bw2)/2, PY+PH-bh2, bw2, bh2);
-
-  // --- PRELOAD PHOTOS ---
-  const imgs={};
-  await Promise.all([...b.xi,...benchList.map(p=>p.id),...resList.map(p=>p.id)].map(async id=>{
-    const p=playerById(id)||{photo:null}; if(!p.photo) return;
-    const img=await loadImage(p.photo); if(img) imgs[id]=img;
-  }));
-
-  // --- XI MARKERS ---
-  const DOT=28;
-  b.xi.forEach(id=>{
-    const p=playerById(id); if(!p) return;
-    const pos=b.positions[id]||{x:50,y:50};
-    const cx=PX+(pos.x/100)*PW, cy=PY+(pos.y/100)*PH;
-    const label=p.number!=null&&p.number!==''?String(p.number):p.position;
-
-    // Shadow
-    ctx.save(); ctx.shadowColor='rgba(0,0,0,0.7)'; ctx.shadowBlur=14;
-    ctx.beginPath(); ctx.arc(cx,cy,DOT,0,Math.PI*2);
-    ctx.fillStyle='#0b0f14'; ctx.fill(); ctx.restore();
-
-    // Photo or flat fill
-    if(imgs[id]){
-      ctx.save();
-      ctx.beginPath(); ctx.arc(cx,cy,DOT,0,Math.PI*2); ctx.clip();
-      ctx.drawImage(imgs[id],cx-DOT,cy-DOT,DOT*2,DOT*2);
-      ctx.restore();
-    } else {
-      ctx.beginPath(); ctx.arc(cx,cy,DOT,0,Math.PI*2);
-      ctx.fillStyle='#161e28'; ctx.fill();
-      ctx.font='bold 15px '+FONT; ctx.textAlign='center'; ctx.fillStyle='#2bd576';
-      ctx.fillText(label,cx,cy+5);
-    }
-    // Ring
-    ctx.beginPath(); ctx.arc(cx,cy,DOT,0,Math.PI*2);
-    ctx.strokeStyle='#2bd576'; ctx.lineWidth=2.5; ctx.stroke();
-
-    // Name pill
-    const last=p.name.split(' ').pop();
-    ctx.font='bold 12px '+FONT; ctx.textAlign='center';
-    const tw=ctx.measureText(last).width;
-    const pw2=tw+12, ph2=18;
-    const px2=cx-pw2/2, py2=cy+DOT+5;
-    roundRect(ctx,px2,py2,pw2,ph2,4);
-    ctx.fillStyle='rgba(0,0,0,0.72)'; ctx.fill();
-    ctx.fillStyle='#fff'; ctx.fillText(last,cx,py2+13);
-
-    // Pos label
-    ctx.font='bold 9px '+FONT; ctx.fillStyle='rgba(43,213,118,0.9)';
-    ctx.fillText(p.position,cx,py2+26);
-  });
-
-  // --- DRAW STROKES composite ---
-  if(drawState && drawState.strokes && drawState.strokes.length){
-    // Create an offscreen canvas matching pitch dimensions
-    const oc=document.createElement('canvas'); oc.width=PW; oc.height=PH;
-    const oc2=oc.getContext('2d');
-    drawState.strokes.forEach(s=>renderStroke(oc2,s,PW,PH));
-    ctx.drawImage(oc,PX,PY);
-  }
-  y+=PITCH_H;
-
-  // --- BENCH / RESERVES LISTS ---
-  async function drawSection(label, list, accentColor){
-    if(!list.length) return;
-    y+=10;
-    // Header bar
-    ctx.fillStyle='rgba(255,255,255,0.06)';
-    roundRect(ctx,PAD,y,W-PAD*2,36,8); ctx.fill();
-    ctx.fillStyle=accentColor; ctx.font='bold 13px '+FONT; ctx.textAlign='left';
-    ctx.fillText(label.toUpperCase(),PAD+14,y+24);
-    ctx.fillStyle='#8a99a8'; ctx.font='12px '+FONT; ctx.textAlign='right';
-    ctx.fillText(list.length+' players',W-PAD-14,y+24);
-    y+=36;
-
-    for(let i=0;i<list.length;i++){
-      const p=list[i]; const ry=y+i*ROW;
-      ctx.fillStyle=i%2===0?'rgba(255,255,255,0.03)':'transparent';
-      ctx.fillRect(PAD,ry,W-PAD*2,ROW);
-
-      // Avatar
-      const AV=18, ax=PAD+18+AV, ay=ry+ROW/2;
-      if(imgs[p.id]){
-        ctx.save();
-        ctx.beginPath(); ctx.arc(ax,ay,AV,0,Math.PI*2); ctx.clip();
-        ctx.drawImage(imgs[p.id],ax-AV,ay-AV,AV*2,AV*2);
-        ctx.restore();
-        ctx.beginPath(); ctx.arc(ax,ay,AV,0,Math.PI*2);
-        ctx.strokeStyle='rgba(43,213,118,0.4)'; ctx.lineWidth=1.5; ctx.stroke();
-      } else {
-        ctx.beginPath(); ctx.arc(ax,ay,AV,0,Math.PI*2);
-        ctx.fillStyle='#1d2731'; ctx.fill();
-        ctx.strokeStyle='#283543'; ctx.lineWidth=1.5; ctx.stroke();
-      }
-
-      let tx=ax+AV+12;
-      // Number
-      if(p.number!=null&&p.number!==''){
-        ctx.fillStyle='#2bd576'; ctx.font='bold 15px '+FONT; ctx.textAlign='left';
-        ctx.fillText('#'+p.number,tx,ay+5); tx+=36;
-      }
-      // Name
-      ctx.fillStyle='#eef3f8'; ctx.font='bold 15px '+FONT; ctx.textAlign='left';
-      ctx.fillText(p.name,tx,ay-5);
-      // Sub info
-      ctx.fillStyle='#8a99a8'; ctx.font='12px '+FONT;
-      const sub=[p.position,p.club].filter(Boolean).join(' · ');
-      ctx.fillText(sub,tx,ay+12);
-
-      // Pos badge right
-      const badgeW=46,badgeH=22,badgeX=W-PAD-badgeW-4,badgeY=ay-badgeH/2;
-      roundRect(ctx,badgeX,badgeY,badgeW,badgeH,6);
-      ctx.fillStyle='rgba(43,213,118,0.12)'; ctx.fill();
-      ctx.strokeStyle='rgba(43,213,118,0.3)'; ctx.lineWidth=1; ctx.stroke();
-      ctx.fillStyle='#2bd576'; ctx.font='bold 11px '+FONT; ctx.textAlign='center';
-      ctx.fillText(p.position,badgeX+badgeW/2,ay+5);
-
-      // Row separator
-      ctx.fillStyle='rgba(255,255,255,0.04)'; ctx.fillRect(PAD,ry+ROW-1,W-PAD*2,1);
-    }
-    y+=list.length*ROW;
+    });
   }
 
-  await drawSection('Bench',benchList,'#2bd576');
-  await drawSection('Reserves',resList,'#8a99a8');
+  function init() {
+    KH.Theme.init();
+    wireThemeToggle();
+    wireSearch();
+    KH.Router.init();
 
-  // --- FOOTER ---
-  y+=12;
-  ctx.fillStyle='rgba(43,213,118,0.25)'; ctx.fillRect(PAD,y,W-PAD*2,1); y+=14;
-  ctx.fillStyle='rgba(43,213,118,0.7)'; ctx.font='bold 13px '+FONT; ctx.textAlign='center';
-  ctx.fillText('⚽ Tactical Lab',W/2,y+16);
+    refreshTicker();
+    setInterval(refreshTicker, TICKER_REFRESH_MS);
 
-  // --- DOWNLOAD ---
-  const link=document.createElement('a');
-  link.download=(b.name||'lineup').replace(/[^a-z0-9]/gi,'_').toLowerCase()+'.png';
-  link.href=canvas.toDataURL('image/png');
-  link.click();
-  toast('PNG saved ✓');
-}
+    KH.Store.on(KH.Store.EVENTS.SETTINGS_CHANGED, refreshTicker);
+    KH.Store.on(KH.Store.EVENTS.FAVORITES_CHANGED, () => {
+      // Re-render whatever view is active so favorite state stays in sync.
+      KH.Router.navigate(KH.Router.currentRoute());
+    });
+  }
 
-/* ============================== INIT ============================== */
-DB.load();
-render();
+  document.addEventListener('DOMContentLoaded', init);
+})(window.KH = window.KH || {});
+
 </script>
 </body>
 </html>
