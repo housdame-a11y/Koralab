@@ -1,0 +1,2372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0c1116" />
+<title>Tactical Lab</title>
+<style>
+  :root{
+    --bg:#0b0f14;
+    --bg-2:#11171f;
+    --surface:#161e28;
+    --surface-2:#1d2731;
+    --line:#283543;
+    --text:#eef3f8;
+    --muted:#8a99a8;
+    --accent:#2bd576;
+    --accent-2:#1aa85b;
+    --danger:#ef4a5a;
+    --pitch:#1f7a44;
+    --pitch-2:#196a3a;
+    --bench-bg:#131b24;
+    --radius:16px;
+    --nav-h:64px;
+    --header-h:60px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--text);
+    overscroll-behavior:none;
+    -webkit-user-select:none;user-select:none;
+  }
+  #app{
+    max-width:520px;margin:0 auto;height:100dvh;position:relative;
+    background:var(--bg);display:flex;flex-direction:column;overflow:hidden;
+  }
+
+  /* Header */
+  .app-header{
+    height:var(--header-h);min-height:var(--header-h);
+    display:flex;align-items:center;gap:10px;padding:0 16px;
+    border-bottom:1px solid var(--line);background:var(--bg-2);
+    padding-top:env(safe-area-inset-top);
+  }
+  .app-header .back{
+    width:38px;height:38px;border-radius:11px;border:1px solid var(--line);
+    background:var(--surface);color:var(--text);display:none;align-items:center;justify-content:center;
+    font-size:20px;cursor:pointer;flex:0 0 auto;
+  }
+  .app-header.has-back .back{display:flex;}
+  .app-header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.3px;flex:1;}
+  .app-header .logo-dot{width:10px;height:10px;border-radius:3px;background:var(--accent);box-shadow:0 0 12px var(--accent);}
+  .header-action{
+    border:none;background:var(--accent);color:#04130a;font-weight:700;
+    padding:9px 14px;border-radius:11px;font-size:14px;cursor:pointer;
+  }
+
+  /* Scroll area */
+  .screen-wrap{flex:1;overflow:hidden;position:relative;}
+  .screen{
+    position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:16px 16px calc(var(--nav-h) + 24px);opacity:0;visibility:hidden;
+    transform:translateX(12px);transition:opacity .22s ease, transform .22s ease;
+  }
+  .screen.active{opacity:1;visibility:visible;transform:none;}
+  .screen.no-nav{padding-bottom:0;}
+  .screen.pitch-wrap{overflow:hidden;padding:0;}
+
+  /* Bottom nav */
+  .bottom-nav{
+    height:calc(var(--nav-h) + env(safe-area-inset-bottom));
+    padding-bottom:env(safe-area-inset-bottom);
+    display:flex;border-top:1px solid var(--line);background:var(--bg-2);
+  }
+  .bottom-nav.hidden{display:none;}
+  .nav-btn{
+    flex:1;background:none;border:none;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    font-size:11px;cursor:pointer;font-weight:600;
+  }
+  .nav-btn svg{width:23px;height:23px;}
+  .nav-btn.active{color:var(--accent);}
+
+  /* Dashboard */
+  .hero{margin-bottom:18px;}
+  .hero h2{margin:6px 0 4px;font-size:26px;font-weight:800;letter-spacing:.3px;}
+  .hero p{margin:0;color:var(--muted);font-size:14px;}
+  .stats-row{display:flex;gap:10px;margin:16px 0 22px;}
+  .stat{
+    flex:1;background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    padding:14px 12px;text-align:center;
+  }
+  .stat .num{font-size:22px;font-weight:800;color:var(--accent);}
+  .stat .lbl{font-size:11px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.6px;}
+
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .action-card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:10px;min-height:110px;
+    transition:transform .12s ease, border-color .2s ease;
+  }
+  .action-card:active{transform:scale(.97);border-color:var(--accent);}
+  .action-card .ico{
+    width:46px;height:46px;border-radius:13px;background:rgba(43,213,118,.13);
+    display:flex;align-items:center;justify-content:center;color:var(--accent);
+  }
+  .action-card .ico svg{width:26px;height:26px;}
+  .action-card h3{margin:0;font-size:16px;font-weight:700;}
+  .action-card p{margin:0;font-size:12px;color:var(--muted);line-height:1.4;}
+
+  /* Buttons */
+  .btn{
+    border:none;border-radius:13px;padding:14px 16px;font-size:15px;font-weight:700;
+    cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn-primary{background:var(--accent);color:#04130a;}
+  .btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--line);}
+  .btn-danger{background:rgba(239,74,90,.13);color:var(--danger);border:1px solid rgba(239,74,90,.3);}
+  .btn-row{display:flex;gap:10px;}
+  .btn svg{width:19px;height:19px;flex:0 0 auto;}
+  .btn-sm{padding:9px 12px;font-size:13px;border-radius:10px;width:auto;}
+
+  /* Search */
+  .search-bar{position:relative;margin-bottom:14px;}
+  .search-bar input{
+    width:100%;padding:13px 14px 13px 42px;border-radius:13px;border:1px solid var(--line);
+    background:var(--surface);color:var(--text);font-size:15px;outline:none;
+  }
+  .search-bar svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--muted);}
+
+  /* List items */
+  .list{display:flex;flex-direction:column;gap:10px;}
+  .item{
+    background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    padding:13px 14px;display:flex;align-items:center;gap:13px;
+  }
+  .item .pos-badge{
+    width:42px;height:42px;flex:0 0 auto;border-radius:11px;display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:13px;background:var(--surface-2);border:1px solid var(--line);
+  }
+  .item .num-badge{
+    width:30px;text-align:center;font-weight:800;font-size:16px;color:var(--accent);flex:0 0 auto;
+  }
+  .item .info{flex:1;min-width:0;}
+  .item .info .nm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .item .info .sub{font-size:12px;color:var(--muted);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap;}
+  .item .acts{display:flex;gap:6px;flex:0 0 auto;}
+  .icon-btn{
+    width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);
+    color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .icon-btn svg{width:17px;height:17px;}
+  .icon-btn.danger{color:var(--danger);}
+
+  /* Empty state */
+  .empty{
+    text-align:center;color:var(--muted);padding:48px 20px;display:flex;flex-direction:column;
+    align-items:center;gap:12px;
+  }
+  .empty svg{width:54px;height:54px;opacity:.4;}
+  .empty p{margin:0;font-size:14px;line-height:1.5;}
+
+  /* Modal / sheet */
+  .sheet-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:none;
+    align-items:flex-end;justify-content:center;
+  }
+  .sheet-overlay.open{display:flex;}
+  .sheet{
+    width:100%;max-width:520px;background:var(--bg-2);border-top-left-radius:22px;border-top-right-radius:22px;
+    border-top:1px solid var(--line);padding:18px 16px calc(20px + env(safe-area-inset-bottom));
+    max-height:90dvh;overflow-y:auto;animation:slideUp .25s ease;
+  }
+  @keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+  .sheet-handle{width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 16px;}
+  .sheet h3{margin:0 0 16px;font-size:19px;font-weight:800;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+  .field input, .field select{
+    width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);
+    background:var(--surface);color:var(--text);font-size:16px;outline:none;
+  }
+  .field input:focus,.field select:focus{border-color:var(--accent);}
+  .field-row{display:flex;gap:10px;}
+  .field-row .field{flex:1;}
+  .pos-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+  .pos-opt{
+    padding:11px 0;text-align:center;border-radius:10px;border:1px solid var(--line);
+    background:var(--surface);font-weight:700;font-size:13px;cursor:pointer;color:var(--muted);
+  }
+  .pos-opt.sel{background:var(--accent);color:#04130a;border-color:var(--accent);}
+
+  /* Searchable dropdown (nationality) */
+  .combo{position:relative;}
+  .combo-input{
+    width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);
+    background:var(--surface);color:var(--text);font-size:16px;outline:none;
+  }
+  .combo-list{
+    position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--surface-2);
+    border:1px solid var(--line);border-radius:12px;max-height:240px;overflow-y:auto;z-index:5;display:none;
+    box-shadow:0 12px 30px rgba(0,0,0,.5);
+  }
+  .combo-list.open{display:block;}
+  .combo-opt{padding:12px 14px;font-size:15px;cursor:pointer;border-bottom:1px solid rgba(40,53,67,.5);}
+  .combo-opt:last-child{border-bottom:none;}
+  .combo-opt:active,.combo-opt.hl{background:var(--accent);color:#04130a;}
+  .combo-empty{padding:14px;color:var(--muted);font-size:14px;text-align:center;}
+
+  /* Selectable rows */
+  .select-row{
+    background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:12px 13px;
+    display:flex;align-items:center;gap:12px;cursor:pointer;
+  }
+  .select-row.sel{border-color:var(--accent);background:rgba(43,213,118,.08);}
+  .check{
+    width:24px;height:24px;border-radius:7px;border:2px solid var(--line);flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;color:#04130a;
+  }
+  .select-row.sel .check{background:var(--accent);border-color:var(--accent);}
+  .check svg{width:15px;height:15px;display:none;}
+  .select-row.sel .check svg{display:block;}
+
+  .section-title{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;font-weight:700;margin:18px 0 10px;}
+  .counter-pill{position:sticky;top:0;z-index:4;background:var(--bg);padding:4px 0 12px;}
+  .counter-pill .pill{
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 14px;
+    display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;
+  }
+  .counter-pill .pill .c{color:var(--accent);}
+
+  /* Choice cards */
+  .choice{
+    background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:18px;
+    display:flex;align-items:center;gap:14px;cursor:pointer;margin-bottom:12px;
+  }
+  .choice:active{border-color:var(--accent);}
+  .choice .ico{width:48px;height:48px;border-radius:13px;background:rgba(43,213,118,.13);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:0 0 auto;}
+  .choice .ico svg{width:26px;height:26px;}
+  .choice .t{flex:1;}
+  .choice .t h3{margin:0 0 3px;font-size:16px;}
+  .choice .t p{margin:0;font-size:12px;color:var(--muted);}
+  .choice .arrow{color:var(--muted);}
+
+  /* ============================================================
+     PITCH SCREEN — Phase 1.5
+  ============================================================ */
+  .pitch-screen{
+    display:flex;flex-direction:column;
+    position:absolute;inset:0;overflow:hidden;
+  }
+
+  /* Formation bar */
+  .formation-bar{
+    display:flex;gap:8px;padding:10px 14px;overflow-x:auto;background:var(--bg-2);border-bottom:1px solid var(--line);flex-shrink:0;
+  }
+  .formation-bar::-webkit-scrollbar{display:none;}
+  .form-chip{
+    flex:0 0 auto;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);
+    color:var(--muted);font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap;
+  }
+  .form-chip.sel{background:var(--accent);color:#04130a;border-color:var(--accent);}
+
+  /* Matchday stats bar */
+  .md-stats{
+    display:flex;gap:0;background:var(--bg-2);border-bottom:1px solid var(--line);flex-shrink:0;
+  }
+  .md-stat{
+    flex:1;padding:8px 4px;text-align:center;border-right:1px solid var(--line);
+  }
+  .md-stat:last-child{border-right:none;}
+  .md-stat .n{font-size:17px;font-weight:800;color:var(--accent);}
+  .md-stat .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:1px;}
+
+  /* Scrollable body of pitch screen */
+  .pitch-body{
+    flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding-bottom:0;
+  }
+
+  /* Pitch */
+  .pitch-holder{
+    display:flex;align-items:center;justify-content:center;
+    padding:10px 12px 6px;
+  }
+  .pitch{
+    position:relative;width:100%;max-width:400px;aspect-ratio:68/105;border-radius:12px;
+    background:
+      linear-gradient(0deg, rgba(0,0,0,.08) 0%, rgba(0,0,0,0) 12%),
+      repeating-linear-gradient(0deg, var(--pitch) 0 9.09%, var(--pitch-2) 9.09% 18.18%);
+    border:2px solid rgba(255,255,255,.5);overflow:hidden;touch-action:none;
+  }
+  .pitch .line{position:absolute;background:rgba(255,255,255,.55);}
+  .pitch .halfway{left:0;right:0;top:50%;height:2px;}
+  .pitch .center-circle{
+    position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;border:2px solid rgba(255,255,255,.55);
+    border-radius:50%;transform:translate(-50%,-50%);
+  }
+  .pitch .center-spot{position:absolute;left:50%;top:50%;width:5px;height:5px;background:rgba(255,255,255,.7);border-radius:50%;transform:translate(-50%,-50%);}
+  .pitch .box{position:absolute;left:50%;transform:translateX(-50%);border:2px solid rgba(255,255,255,.55);width:58%;height:14%;}
+  .pitch .box.top{top:0;border-top:none;}
+  .pitch .box.bottom{bottom:0;border-bottom:none;}
+  .pitch .box-sm{position:absolute;left:50%;transform:translateX(-50%);border:2px solid rgba(255,255,255,.55);width:30%;height:6%;}
+  .pitch .box-sm.top{top:0;border-top:none;}
+  .pitch .box-sm.bottom{bottom:0;border-bottom:none;}
+
+  /* Drop zone highlight on pitch */
+  .pitch.drag-over{box-shadow:0 0 0 3px var(--accent) inset;}
+
+  /* Player markers on pitch */
+  .marker{
+    position:absolute;transform:translate(-50%,-50%);width:13%;max-width:58px;
+    display:flex;flex-direction:column;align-items:center;gap:2px;touch-action:none;cursor:grab;z-index:2;
+  }
+  .marker.dragging{z-index:9;cursor:grabbing;opacity:.85;}
+  .marker .dot{
+    width:36px;height:36px;border-radius:50%;background:#0b0f14;border:2px solid var(--accent);
+    color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;
+    box-shadow:0 4px 10px rgba(0,0,0,.45);overflow:hidden;
+  }
+  .marker .dot img{width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:50%;}
+  .marker .dot.has-photo{border-color:var(--accent);background:transparent;}
+  .marker.dragging .dot{transform:scale(1.18);}
+  .marker .nm{
+    font-size:9px;font-weight:700;background:rgba(0,0,0,.65);padding:1px 5px;border-radius:5px;
+    max-width:68px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;text-align:center;
+  }
+  .marker .pos-lbl{
+    font-size:8px;color:rgba(255,255,255,.65);font-weight:700;margin-top:-1px;
+  }
+
+  /* Section headers in bench/reserves */
+  .squad-section{padding:0 14px 10px;}
+  .squad-section-header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 0 8px;border-bottom:1px solid var(--line);margin-bottom:8px;
+  }
+  .squad-section-header h3{
+    margin:0;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);
+    display:flex;align-items:center;gap:7px;
+  }
+  .squad-section-header h3 .badge{
+    background:var(--surface-2);border:1px solid var(--line);border-radius:6px;
+    font-size:11px;padding:2px 7px;color:var(--accent);font-weight:800;
+  }
+
+  /* Bench / reserve player cards */
+  .bench-player{
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;display:flex;align-items:center;gap:10px;
+    cursor:grab;touch-action:none;transition:border-color .15s;
+    position:relative;
+  }
+  .bench-player:active{border-color:var(--accent);}
+  .bench-player.dragging{opacity:.6;cursor:grabbing;}
+  .bench-player.drag-over{border-color:var(--accent);background:rgba(43,213,118,.07);}
+  .bench-player .bp-num{
+    font-size:14px;font-weight:800;color:var(--accent);min-width:22px;text-align:center;flex:0 0 auto;
+  }
+  .bench-player .bp-info{flex:1;min-width:0;}
+  .bench-player .bp-info .bp-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .bench-player .bp-info .bp-sub{font-size:11px;color:var(--muted);margin-top:1px;display:flex;gap:6px;}
+  .bench-player .bp-pos{
+    font-size:11px;font-weight:800;background:var(--surface-2);border:1px solid var(--line);
+    border-radius:6px;padding:3px 7px;color:var(--text);flex:0 0 auto;
+  }
+  .bench-player .bp-acts{display:flex;gap:5px;flex:0 0 auto;}
+  .bench-player .bp-acts button{
+    width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);
+    color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .bench-player .bp-acts button svg{width:14px;height:14px;}
+  .bench-player .bp-acts button.danger{color:var(--danger);}
+  .bench-player .bp-avatar{
+    width:36px;height:36px;flex:0 0 36px;border-radius:9px;overflow:hidden;
+    background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
+  }
+  .bench-player .bp-avatar img{width:100%;height:100%;object-fit:cover;object-position:top center;}
+  .bench-player .bp-avatar svg{width:20px;height:20px;opacity:.4;color:var(--muted);}
+
+  /* Bench/reserve drop zone */
+  .bench-drop-zone{
+    min-height:52px;border:2px dashed var(--line);border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    color:var(--muted);font-size:12px;font-weight:600;
+    transition:border-color .15s, background .15s;
+    margin-bottom:8px;
+  }
+  .bench-drop-zone.active{border-color:var(--accent);background:rgba(43,213,118,.07);color:var(--accent);}
+
+  /* Quick actions bar */
+  .quick-actions{
+    display:flex;gap:6px;overflow-x:auto;padding:10px 14px;
+    background:var(--bg-2);border-top:1px solid var(--line);
+    flex-shrink:0;
+  }
+  .quick-actions::-webkit-scrollbar{display:none;}
+  .qa-btn{
+    flex:0 0 auto;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);
+    color:var(--text);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:5px;
+  }
+  .qa-btn svg{width:14px;height:14px;}
+  .qa-btn.accent{border-color:rgba(43,213,118,.4);color:var(--accent);background:rgba(43,213,118,.1);}
+
+  /* Save bar at bottom of pitch screen flex column */
+  .pitch-save-bar{
+    flex-shrink:0;
+    display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:var(--bg-2);border-top:1px solid var(--line);z-index:10;
+  }
+
+  /* ============================================================
+     PHASE 2 — TACTICAL DRAWING
+  ============================================================ */
+  /* Draw mode toggle button in quick actions */
+  .qa-btn.draw-active{
+    background:rgba(239,74,90,.15);border-color:rgba(239,74,90,.5);color:var(--danger);
+  }
+
+  /* Drawing toolbar */
+  .draw-toolbar{
+    display:none;flex-shrink:0;
+    flex-direction:column;gap:0;background:var(--bg-2);border-bottom:1px solid var(--line);
+  }
+  .draw-toolbar.visible{display:flex;}
+  .draw-toolbar-row{
+    display:flex;align-items:center;gap:6px;padding:8px 12px;overflow-x:auto;
+  }
+  .draw-toolbar-row::-webkit-scrollbar{display:none;}
+  .draw-toolbar-row + .draw-toolbar-row{border-top:1px solid var(--line);}
+
+  /* Tool buttons */
+  .tool-btn{
+    flex:0 0 auto;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);
+    background:var(--surface);color:var(--muted);display:flex;align-items:center;justify-content:center;
+    cursor:pointer;position:relative;
+  }
+  .tool-btn svg{width:18px;height:18px;}
+  .tool-btn.sel{background:var(--accent);color:#04130a;border-color:var(--accent);}
+  .tool-btn.danger-sel{background:var(--danger);color:#fff;border-color:var(--danger);}
+  .tool-btn.undo-btn{color:var(--text);}
+  .tool-btn.clear-btn{color:var(--danger);}
+
+  /* Color swatches */
+  .color-swatch{
+    flex:0 0 auto;width:28px;height:28px;border-radius:50%;cursor:pointer;
+    border:2px solid transparent;transition:transform .12s;
+  }
+  .color-swatch.sel{border-color:#fff;transform:scale(1.2);}
+
+  /* Size pills */
+  .size-pill{
+    flex:0 0 auto;padding:6px 12px;border-radius:8px;border:1px solid var(--line);
+    background:var(--surface);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;
+  }
+  .size-pill.sel{background:var(--accent);color:#04130a;border-color:var(--accent);}
+
+  /* Label: small section title in toolbar */
+  .tb-label{
+    font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;
+    letter-spacing:.5px;flex:0 0 auto;white-space:nowrap;
+  }
+  .tb-sep{width:1px;height:28px;background:var(--line);flex:0 0 auto;margin:0 2px;}
+
+  /* Canvas overlay on pitch */
+  #drawCanvas{
+    position:absolute;inset:0;z-index:3;
+    border-radius:12px;
+    display:none;
+    touch-action:none;
+    cursor:crosshair;
+  }
+  #drawCanvas.active{display:block;}
+
+  /* toast */
+  #toast{
+    position:fixed;left:50%;bottom:calc(var(--nav-h) + 20px);transform:translateX(-50%) translateY(20px);
+    background:var(--surface-2);color:var(--text);padding:12px 18px;border-radius:12px;border:1px solid var(--line);
+    font-size:14px;font-weight:600;z-index:100;opacity:0;pointer-events:none;transition:all .25s ease;box-shadow:0 8px 24px rgba(0,0,0,.5);
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  .tag{font-size:11px;background:var(--surface-2);border:1px solid var(--line);padding:3px 8px;border-radius:7px;color:var(--muted);font-weight:700;}
+  .tag.accent{color:var(--accent);border-color:rgba(43,213,118,.4);background:rgba(43,213,118,.1);}
+  select.field-inline{width:auto;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:14px;}
+
+  /* Player photo avatar */
+  .player-avatar{
+    width:42px;height:42px;flex:0 0 auto;border-radius:11px;overflow:hidden;
+    background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
+  }
+  .player-avatar img{width:100%;height:100%;object-fit:cover;object-position:top center;}
+  .player-avatar svg{width:26px;height:26px;opacity:.45;color:var(--muted);}
+
+  /* Position group headers in squad detail */
+  .squad-total{font-size:13px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-bottom:14px;}
+  .pos-group{margin-bottom:20px;}
+  .pos-group-header{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--line);
+  }
+  .pos-group-header span:first-child{font-size:14px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;}
+  .pos-group-count{font-size:12px;font-weight:700;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--muted);}
+
+  /* Photo upload in player sheet */
+  .photo-upload-row{display:flex;gap:12px;align-items:center;margin-top:4px;}
+  .photo-thumb{width:64px;height:64px;flex:0 0 64px;border-radius:12px;overflow:hidden;
+    background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;}
+  .photo-thumb img{width:100%;height:100%;object-fit:cover;object-position:top center;}
+  .photo-thumb svg{width:32px;height:32px;opacity:.4;color:var(--muted);}
+  .photo-inputs{flex:1;display:flex;flex-direction:column;gap:4px;}
+  .upload-label{font-size:13px;padding:8px 12px;border-radius:8px;}
+
+  /* Move player sheet */
+  .move-btn{
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;
+    display:flex;align-items:center;gap:12px;cursor:pointer;margin-bottom:10px;
+  }
+  .move-btn:active{border-color:var(--accent);}
+  .move-btn .move-ico{width:40px;height:40px;border-radius:10px;background:rgba(43,213,118,.1);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:0 0 auto;}
+  .move-btn .move-ico svg{width:22px;height:22px;}
+  .move-btn .move-info{flex:1;}
+  .move-btn .move-info strong{font-size:15px;font-weight:700;display:block;}
+  .move-btn .move-info span{font-size:12px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="app-header" id="header">
+    <button class="back" id="backBtn" aria-label="Go back">‹</button>
+    <span class="logo-dot" id="logoDot"></span>
+    <h1 id="title">Tactical Lab</h1>
+    <button class="header-action" id="headerAction" style="display:none"></button>
+  </header>
+
+  <div class="screen-wrap" id="screenWrap"></div>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-btn active" data-nav="home" aria-label="Home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+      Home
+    </button>
+    <button class="nav-btn" data-nav="players" aria-label="Players">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="3"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><path d="M16 3.5a3 3 0 0 1 0 6"/><path d="M21 21v-1a6 6 0 0 0-4-5.6"/></svg>
+      Players
+    </button>
+    <button class="nav-btn" data-nav="squads" aria-label="Squads">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/></svg>
+      Squads
+    </button>
+    <button class="nav-btn" data-nav="lineups" aria-label="Lineups">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 9h18M3 15h18"/></svg>
+      Lineups
+    </button>
+  </nav>
+</div>
+
+<div class="sheet-overlay" id="sheetOverlay"><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+
+/* ============================== DATA LAYER ============================== */
+const DB = {
+  players: [],
+  squads: [],
+  lineups: [],
+  load(){
+    try{ this.players = JSON.parse(localStorage.getItem('tl_players')) || []; }catch(e){ this.players=[]; }
+    try{ this.squads  = JSON.parse(localStorage.getItem('tl_squads'))  || []; }catch(e){ this.squads=[]; }
+    try{ this.lineups = JSON.parse(localStorage.getItem('tl_lineups')) || []; }catch(e){ this.lineups=[]; }
+  },
+  savePlayers(){ localStorage.setItem('tl_players', JSON.stringify(this.players)); },
+  saveSquads(){ localStorage.setItem('tl_squads', JSON.stringify(this.squads)); },
+  saveLineups(){ localStorage.setItem('tl_lineups', JSON.stringify(this.lineups)); },
+  uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+};
+
+const POSITIONS = ["GK","CB","LB","RB","DM","CM","AM","LW","RW","ST"];
+
+/* ============================== PRESET DATABASES ============================== */
+const PRESET_DATABASES = [
+{
+  "name": "Algeria World Cup 2026",
+  "version": "1.0",
+  "players": [
+    {"name":"Luca Zidane","position":"GK","age":28,"nationality":"Algeria","club":"Granada","shirtNumber":null,"wiki":"Luca_Zidane"},
+    {"name":"Oussama Benbot","position":"GK","age":31,"nationality":"Algeria","club":"USM Alger","shirtNumber":null,"wiki":null},
+    {"name":"Melvin Mastil","position":"GK","age":26,"nationality":"Algeria","club":"Stade Nyonnais","shirtNumber":null,"wiki":null},
+    {"name":"Aissa Mandi","position":"CB","age":34,"nationality":"Algeria","club":"Lille","shirtNumber":null,"wiki":"A\u00efssa_Mandi"},
+    {"name":"Achref Abada","position":"CB","age":26,"nationality":"Algeria","club":"USM Alger","shirtNumber":null,"wiki":null},
+    {"name":"Mohamed Amine Tougai","position":"CB","age":26,"nationality":"Algeria","club":"Esp\u00e9rance de Tunis","shirtNumber":null,"wiki":null},
+    {"name":"Zineddine Belaid","position":"CB","age":27,"nationality":"Algeria","club":"JS Kabylie","shirtNumber":null,"wiki":null},
+    {"name":"Jaouen Hadjam","position":"LB","age":23,"nationality":"Algeria","club":"Young Boys","shirtNumber":null,"wiki":"Jaouen_Hadjam"},
+    {"name":"Rayan Ait-Nouri","position":"LB","age":24,"nationality":"Algeria","club":"Manchester City","shirtNumber":null,"wiki":"Rayan_A\u00eft-Nouri"},
+    {"name":"Rafik Belghali","position":"RB","age":23,"nationality":"Algeria","club":"Hellas Verona","shirtNumber":null,"wiki":null},
+    {"name":"Ramy Bensebaini","position":"LB","age":31,"nationality":"Algeria","club":"Borussia Dortmund","shirtNumber":null,"wiki":"Ramy_Bensebaini"},
+    {"name":"Samir Chergui","position":"CB","age":27,"nationality":"Algeria","club":"Paris FC","shirtNumber":null,"wiki":null},
+    {"name":"Ramiz Zerrouki","position":"DM","age":28,"nationality":"Algeria","club":"Twente","shirtNumber":null,"wiki":"Ramiz_Zerrouki"},
+    {"name":"Houssem Aouar","position":"CM","age":27,"nationality":"Algeria","club":"Al-Ittihad","shirtNumber":null,"wiki":"Houssem_Aouar"},
+    {"name":"Fares Chaibi","position":"AM","age":23,"nationality":"Algeria","club":"Eintracht Frankfurt","shirtNumber":null,"wiki":"Far\u00e8s_Cha\u00efbi"},
+    {"name":"Hicham Boudaoui","position":"CM","age":26,"nationality":"Algeria","club":"Nice","shirtNumber":null,"wiki":"Hicham_Boudaoui"},
+    {"name":"Nabil Bentaleb","position":"CM","age":31,"nationality":"Algeria","club":"Lille","shirtNumber":null,"wiki":"Nabil_Bentaleb"},
+    {"name":"Ibrahim Maza","position":"AM","age":20,"nationality":"Algeria","club":"Bayer Leverkusen","shirtNumber":null,"wiki":"Ibrahim_Maza"},
+    {"name":"Yacine Titraoui","position":"CM","age":22,"nationality":"Algeria","club":"Charleroi","shirtNumber":null,"wiki":null},
+    {"name":"Riyad Mahrez","position":"RW","age":35,"nationality":"Algeria","club":"Al-Ahli","shirtNumber":null,"wiki":"Riyad_Mahrez"},
+    {"name":"Amine Gouiri","position":"ST","age":26,"nationality":"Algeria","club":"Marseille","shirtNumber":null,"wiki":"Amine_Gouiri"},
+    {"name":"Anis Hadj Moussa","position":"RW","age":24,"nationality":"Algeria","club":"Feyenoord","shirtNumber":null,"wiki":"Anis_Hadj_Moussa"},
+    {"name":"Nadhir Benbouali","position":"ST","age":26,"nationality":"Algeria","club":"Gy\u0151ri ETO","shirtNumber":null,"wiki":null},
+    {"name":"Mohamed Amine Amoura","position":"ST","age":26,"nationality":"Algeria","club":"VfL Wolfsburg","shirtNumber":null,"wiki":"Mohamed_Amine_Amoura"},
+    {"name":"Adil Boulbina","position":"LW","age":23,"nationality":"Algeria","club":"Al-Duhail","shirtNumber":null,"wiki":null},
+    {"name":"Fares Ghedjemis","position":"RW","age":23,"nationality":"Algeria","club":"Frosinone","shirtNumber":null,"wiki":"Far\u00e8s_Ghedjemis"}
+  ]
+}
+];
+
+/* Countries */
+const COUNTRIES = ["Afghanistan","Albania","Algeria","Andorra","Angola","Antigua and Barbuda","Argentina","Armenia","Australia","Austria","Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados","Belarus","Belgium","Belize","Benin","Bhutan","Bolivia","Bosnia and Herzegovina","Botswana","Brazil","Brunei","Bulgaria","Burkina Faso","Burundi","Cambodia","Cameroon","Canada","Cape Verde","Central African Republic","Chad","Chile","China","Colombia","Comoros","Congo","Costa Rica","Croatia","Cuba","Cyprus","Czechia","Democratic Republic of the Congo","Denmark","Djibouti","Dominica","Dominican Republic","Ecuador","Egypt","El Salvador","England","Equatorial Guinea","Eritrea","Estonia","Eswatini","Ethiopia","Fiji","Finland","France","Gabon","Gambia","Georgia","Germany","Ghana","Greece","Grenada","Guatemala","Guinea","Guinea-Bissau","Guyana","Haiti","Honduras","Hungary","Iceland","India","Indonesia","Iran","Iraq","Ireland","Italy","Ivory Coast","Jamaica","Japan","Jordan","Kazakhstan","Kenya","Kiribati","Kosovo","Kuwait","Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho","Liberia","Libya","Liechtenstein","Lithuania","Luxembourg","Madagascar","Malawi","Malaysia","Maldives","Mali","Malta","Marshall Islands","Mauritania","Mauritius","Mexico","Micronesia","Moldova","Monaco","Mongolia","Montenegro","Morocco","Mozambique","Myanmar","Namibia","Nauru","Nepal","Netherlands","New Zealand","Nicaragua","Niger","Nigeria","North Korea","North Macedonia","Northern Ireland","Norway","Oman","Pakistan","Palau","Palestine","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Poland","Portugal","Qatar","Romania","Russia","Rwanda","Saint Kitts and Nevis","Saint Lucia","Saint Vincent and the Grenadines","Samoa","San Marino","Sao Tome and Principe","Saudi Arabia","Scotland","Senegal","Serbia","Seychelles","Sierra Leone","Singapore","Slovakia","Slovenia","Solomon Islands","Somalia","South Africa","South Korea","South Sudan","Spain","Sri Lanka","Sudan","Suriname","Sweden","Switzerland","Syria","Taiwan","Tajikistan","Tanzania","Thailand","Timor-Leste","Togo","Tonga","Trinidad and Tobago","Tunisia","Turkey","Turkmenistan","Tuvalu","Uganda","Ukraine","United Arab Emirates","United States","Uruguay","Uzbekistan","Vanuatu","Vatican City","Venezuela","Vietnam","Wales","Yemen","Zambia","Zimbabwe"].sort((a,b)=>a.localeCompare(b));
+
+/* Formations */
+const FORMATIONS = {
+  "4-3-3":[
+    {x:50,y:91,role:"GK"},
+    {x:16,y:73,role:"LB"},{x:38,y:77,role:"CB"},{x:62,y:77,role:"CB"},{x:84,y:73,role:"RB"},
+    {x:26,y:52,role:"CM"},{x:50,y:50,role:"CM"},{x:74,y:52,role:"CM"},
+    {x:20,y:24,role:"LW"},{x:50,y:19,role:"ST"},{x:80,y:24,role:"RW"}
+  ],
+  "4-2-3-1":[
+    {x:50,y:91,role:"GK"},
+    {x:16,y:74,role:"LB"},{x:38,y:78,role:"CB"},{x:62,y:78,role:"CB"},{x:84,y:74,role:"RB"},
+    {x:35,y:59,role:"DM"},{x:65,y:59,role:"DM"},
+    {x:21,y:39,role:"LW"},{x:50,y:36,role:"AM"},{x:79,y:39,role:"RW"},
+    {x:50,y:18,role:"ST"}
+  ],
+  "4-4-2":[
+    {x:50,y:91,role:"GK"},
+    {x:16,y:73,role:"LB"},{x:38,y:77,role:"CB"},{x:62,y:77,role:"CB"},{x:84,y:73,role:"RB"},
+    {x:16,y:49,role:"LW"},{x:39,y:51,role:"CM"},{x:61,y:51,role:"CM"},{x:84,y:49,role:"RW"},
+    {x:36,y:21,role:"ST"},{x:64,y:21,role:"ST"}
+  ],
+  "3-5-2":[
+    {x:50,y:91,role:"GK"},
+    {x:26,y:75,role:"CB"},{x:50,y:78,role:"CB"},{x:74,y:75,role:"CB"},
+    {x:12,y:53,role:"LB"},{x:33,y:50,role:"CM"},{x:50,y:56,role:"DM"},{x:67,y:50,role:"CM"},{x:88,y:53,role:"RB"},
+    {x:38,y:21,role:"ST"},{x:62,y:21,role:"ST"}
+  ],
+  "4-5-1":[
+    {x:50,y:91,role:"GK"},
+    {x:16,y:74,role:"LB"},{x:38,y:78,role:"CB"},{x:62,y:78,role:"CB"},{x:84,y:74,role:"RB"},
+    {x:12,y:50,role:"LW"},{x:31,y:53,role:"CM"},{x:50,y:55,role:"CM"},{x:69,y:53,role:"CM"},{x:88,y:50,role:"RW"},
+    {x:50,y:18,role:"ST"}
+  ],
+  "3-4-3":[
+    {x:50,y:91,role:"GK"},
+    {x:26,y:75,role:"CB"},{x:50,y:79,role:"CB"},{x:74,y:75,role:"CB"},
+    {x:14,y:54,role:"LB"},{x:38,y:56,role:"CM"},{x:62,y:56,role:"CM"},{x:86,y:54,role:"RB"},
+    {x:20,y:24,role:"LW"},{x:50,y:19,role:"ST"},{x:80,y:24,role:"RW"}
+  ],
+  "5-3-2":[
+    {x:50,y:91,role:"GK"},
+    {x:9,y:72,role:"LB"},{x:26,y:76,role:"CB"},{x:50,y:79,role:"CB"},{x:74,y:76,role:"CB"},{x:91,y:72,role:"RB"},
+    {x:26,y:50,role:"CM"},{x:50,y:53,role:"CM"},{x:74,y:50,role:"CM"},
+    {x:36,y:21,role:"ST"},{x:64,y:21,role:"ST"}
+  ]
+};
+const FORMATION_NAMES = Object.keys(FORMATIONS);
+
+/* ============================== APP STATE ============================== */
+const State = {
+  current:"home",
+  history:[],
+  playerSearch:"",
+  _squadId:null,
+  // builder: matchday squad working state
+  // {id?, name, formation, source, squadId,
+  //  xi:[id,...],        // starting XI (max 11)
+  //  bench:[id,...],     // bench subs
+  //  reserves:[id,...],  // unused/reserves
+  //  positions:{id:{x,y},...} }
+  builder:null,
+};
+
+/* ============================== HELPERS ============================== */
+const $ = sel => document.querySelector(sel);
+const wrap = document.getElementById('screenWrap');
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function playerById(id){ return DB.players.find(p=>p.id===id); }
+function squadById(id){ return DB.squads.find(s=>s.id===id); }
+function lineupById(id){ return DB.lineups.find(l=>l.id===id); }
+function fmtDate(ts){ const d=new Date(ts); return d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}); }
+
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2100);
+}
+
+/* ============================== NAVIGATION ============================== */
+const NAV_SCREENS = ["home","players","squads","lineups"];
+
+function go(screen, opts={}){
+  if(opts.push!==false && State.current!==screen){ State.history.push(State.current); }
+  State.current = screen;
+  render();
+}
+function back(){
+  if(State.history.length){ State.current = State.history.pop(); render(); }
+  else { State.current="home"; render(); }
+}
+
+document.getElementById('backBtn').addEventListener('click', back);
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{ State.history=[]; go(btn.dataset.nav, {push:false}); });
+});
+
+/* ============================== RENDER ROUTER ============================== */
+const HEADER = {
+  home:{title:"Tactical Lab", back:false, nav:true},
+  players:{title:"Players", back:false, nav:true},
+  squads:{title:"Squads", back:false, nav:true},
+  lineups:{title:"Lineups", back:false, nav:true},
+  squadDetail:{title:"Squad", back:true, nav:true},
+  lineupSelectXI:{title:"Select Matchday Squad", back:true, nav:false},
+  pitch:{title:"Matchday Squad", back:true, nav:false},
+};
+
+function render(){
+  const conf = HEADER[State.current] || HEADER.home;
+  const header = document.getElementById('header');
+  document.getElementById('title').textContent =
+    (State.current==='pitch' && State.builder) ? (State.builder.name||'Matchday Squad') :
+    (State.current==='squadDetail' && State._squadId) ? (squadById(State._squadId)?.name||'Squad') : conf.title;
+  header.classList.toggle('has-back', !!conf.back);
+  document.getElementById('logoDot').style.display = conf.back ? 'none':'inline-block';
+  document.getElementById('bottomNav').classList.toggle('hidden', !conf.nav);
+
+  const ha = document.getElementById('headerAction');
+  ha.style.display='none'; ha.onclick=null;
+  if(State.current==='players'){ ha.style.display='block'; ha.textContent='+ Add'; ha.onclick=()=>openPlayerSheet(); }
+  if(State.current==='squads'){ ha.style.display='block'; ha.textContent='+ New'; ha.onclick=()=>openSquadSheet(); }
+
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    let active=false;
+    if(b.dataset.nav==='squads') active = ['squads','squadDetail'].includes(State.current);
+    else active = b.dataset.nav===State.current;
+    b.classList.toggle('active',active);
+  });
+
+  const renderers = {
+    home:renderHome, players:renderPlayers, squads:renderSquads, lineups:renderLineups,
+    squadDetail:renderSquadDetail, lineupSelectXI:renderLineupSelectXI, pitch:renderPitch
+  };
+  const html = (renderers[State.current]||renderHome)();
+  const extraCls = State.current==='pitch' ? 'pitch-wrap' : (conf.nav?'':'no-nav');
+  wrap.innerHTML = `<section class="screen active ${extraCls}">${html}</section>`;
+  const after = afterRender[State.current];
+  if(after) after();
+}
+
+const afterRender = {};
+
+/* ============================== SILHOUETTE / AVATAR ============================== */
+const SILHOUETTE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.418 3.582-8 8-8s8 3.582 8 8"/></svg>';
+function imgFallback(img){
+  img.style.display='none';
+  const p=img.parentNode; if(!p) return;
+  p.classList.remove('has-photo');
+  if(!p.querySelector('svg')) p.insertAdjacentHTML('beforeend', SILHOUETTE_SVG);
+}
+function playerAvatar(p){
+  if(p && p.photo){
+    return '<div class="player-avatar"><img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" loading="lazy" onerror="imgFallback(this)" /></div>';
+  }
+  return '<div class="player-avatar">'+SILHOUETTE_SVG+'</div>';
+}
+function benchAvatar(p){
+  if(p && p.photo){
+    return '<div class="bp-avatar"><img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" loading="lazy" onerror="imgFallback(this)" /></div>';
+  }
+  return '<div class="bp-avatar">'+SILHOUETTE_SVG+'</div>';
+}
+
+/* ============================== HOME ============================== */
+function renderHome(){
+  return `
+    <div class="stats-row" style="margin-top:4px;">
+      <div class="stat"><div class="num">${DB.players.length}</div><div class="lbl">Players</div></div>
+      <div class="stat"><div class="num">${DB.squads.length}</div><div class="lbl">Squads</div></div>
+      <div class="stat"><div class="num">${DB.lineups.length}</div><div class="lbl">Lineups</div></div>
+    </div>
+    <div class="cards">
+      <div class="action-card" data-action="players"><div class="ico">${icon('user-plus')}</div><h3>Players</h3></div>
+      <div class="action-card" data-action="squads"><div class="ico">${icon('shield')}</div><h3>Squads</h3></div>
+      <div class="action-card" data-action="createLineup"><div class="ico">${icon('pitch')}</div><h3>New Lineup</h3></div>
+      <div class="action-card" data-action="lineups"><div class="ico">${icon('list')}</div><h3>Lineups</h3></div>
+    </div>`;
+}
+afterRender.home = ()=>{
+  wrap.querySelectorAll('.action-card').forEach(c=>{
+    c.addEventListener('click',()=>{
+      const a=c.dataset.action;
+      if(a==='createLineup'){ State.history=[]; openCreateLineupSheet(); }
+      else { State.history=[]; go(a,{push:false}); }
+    });
+  });
+};
+
+/* ============================== PLAYERS ============================== */
+function renderPlayers(){
+  const q = State.playerSearch.toLowerCase();
+  let list = DB.players.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  if(q) list = list.filter(p=> p.name.toLowerCase().includes(q) || p.position.toLowerCase().includes(q) || (p.nationality||'').toLowerCase().includes(q) || String(p.number).includes(q));
+  return `
+    <div class="search-bar">
+      ${icon('search')}
+      <input id="playerSearch" placeholder="Search players..." value="${esc(State.playerSearch)}" />
+    </div>
+    ${list.length? `<div class="list">${list.map(playerItemHTML).join('')}</div>`
+      : emptyState('user-plus','No players yet.','Tap "+ Add" to create your first player.')}
+  `;
+}
+
+function playerItemHTML(p){
+  return `
+    <div class="item">
+      ${playerAvatar(p)}
+      <div class="pos-badge">${esc(p.position)}</div>
+      <div class="info">
+        <div class="nm">${p.number!==''&&p.number!=null?'<span style="color:var(--accent);margin-right:3px;">#'+esc(p.number)+'</span>':''}${esc(p.name)}</div>
+        <div class="sub"><span>${esc(p.nationality||'—')}</span><span>•</span><span>${p.club?esc(p.club):(p.age?esc(p.age)+' yrs':'—')}</span></div>
+      </div>
+      <div class="acts">
+        <button class="icon-btn" data-edit="${p.id}" aria-label="Edit">${icon('edit')}</button>
+        <button class="icon-btn danger" data-del="${p.id}" aria-label="Delete">${icon('trash')}</button>
+      </div>
+    </div>`;
+}
+afterRender.players = ()=>{
+  const s = $('#playerSearch');
+  if(s){ s.addEventListener('input', e=>{ State.playerSearch=e.target.value; rerenderPlayerList(); }); }
+  bindPlayerListActions();
+};
+function rerenderPlayerList(){
+  const q = State.playerSearch.toLowerCase();
+  let list = DB.players.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  if(q) list = list.filter(p=> p.name.toLowerCase().includes(q) || p.position.toLowerCase().includes(q) || (p.nationality||'').toLowerCase().includes(q) || String(p.number).includes(q));
+  const container = wrap.querySelector('.list') || wrap.querySelector('.empty');
+  const html = list.length? `<div class="list">${list.map(playerItemHTML).join('')}</div>` : emptyState('user-plus','No players found.','Try a different search.');
+  if(container){ container.outerHTML = html; bindPlayerListActions(); }
+}
+function bindPlayerListActions(){
+  wrap.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>openPlayerSheet(b.dataset.edit)));
+  wrap.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>confirmDeletePlayer(b.dataset.del)));
+}
+
+function confirmDeletePlayer(id){
+  const p=playerById(id); if(!p) return;
+  openSheet(`
+    <h3>Delete player?</h3>
+    <p style="color:var(--muted);margin:0 0 18px;font-size:14px;">"${esc(p.name)}" will be removed from the database and all squads.</p>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="cancelX">Cancel</button>
+      <button class="btn btn-danger" id="confirmX">Delete</button>
+    </div>`);
+  $('#cancelX').onclick=closeSheet;
+  $('#confirmX').onclick=()=>{
+    DB.players = DB.players.filter(x=>x.id!==id);
+    DB.squads.forEach(s=> s.playerIds = s.playerIds.filter(pid=>pid!==id));
+    DB.lineups.forEach(l=>{ l.xi=(l.xi||[]).filter(x=>x!==id); l.bench=(l.bench||[]).filter(x=>x!==id); l.reserves=(l.reserves||[]).filter(x=>x!==id); if(l.positions) delete l.positions[id]; });
+    DB.savePlayers(); DB.saveSquads(); DB.saveLineups();
+    closeSheet(); render(); toast('Player deleted');
+  };
+}
+
+function openPlayerSheet(id, onSaved){
+  const editing = id? playerById(id):null;
+  const sel = editing? editing.position : '';
+  openSheet(`
+    <h3>${editing?'Edit Player':'Add Player'}</h3>
+    <div class="field">
+      <label>Name</label>
+      <input id="pName" placeholder="e.g. Riyad Mahrez" value="${editing?esc(editing.name):''}" />
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Shirt No.</label><input id="pNumber" type="number" inputmode="numeric" placeholder="7" value="${editing&&editing.number!=null?esc(editing.number):''}" /></div>
+      <div class="field"><label>Age</label><input id="pAge" type="number" inputmode="numeric" placeholder="22" value="${editing&&editing.age!=null?esc(editing.age):''}" /></div>
+    </div>
+    <div class="field">
+      <label>Position</label>
+      <div class="pos-grid" id="posGrid">
+        ${POSITIONS.map(p=>`<div class="pos-opt ${p===sel?'sel':''}" data-pos="${p}">${p}</div>`).join('')}
+      </div>
+    </div>
+    <div class="field">
+      <label>Nationality</label>
+      <div class="combo">
+        <input class="combo-input" id="natInput" placeholder="Search country..." autocomplete="off" value="${editing?esc(editing.nationality||''):''}" />
+        <div class="combo-list" id="natList"></div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Club</label>
+      <input id="pClub" placeholder="e.g. Real Madrid" value="${editing&&editing.club?esc(editing.club):''}" />
+    </div>
+    <div class="field">
+      <label>Photo</label>
+      <div class="photo-upload-row">
+        <div class="photo-thumb" id="photoThumb">${editing&&editing.photo?'<img src="'+esc(editing.photo)+'" onerror="imgFallback(this)" />':('<span>'+SILHOUETTE_SVG+'</span>')}</div>
+        <div class="photo-inputs">
+          <input id="pPhotoUrl" placeholder="Paste image URL…" value="${editing&&editing.photo?esc(editing.photo):''}" style="margin-bottom:6px" />
+          <label class="btn btn-ghost btn-sm upload-label" style="cursor:pointer;display:inline-block;text-align:center">
+            Upload Photo
+            <input type="file" id="pPhotoFile" accept="image/*" style="display:none" />
+          </label>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="savePlayer">${editing?'Save Changes':'Add Player'}</button>
+  `);
+
+  let chosenPos = sel;
+  $('#posGrid').querySelectorAll('.pos-opt').forEach(o=>o.addEventListener('click',()=>{
+    $('#posGrid').querySelectorAll('.pos-opt').forEach(x=>x.classList.remove('sel'));
+    o.classList.add('sel'); chosenPos=o.dataset.pos;
+  }));
+  setupNationalityCombo($('#natInput'), $('#natList'));
+
+  let chosenPhoto = (editing && editing.photo) ? editing.photo : '';
+  function updatePhotoThumb(src){
+    const thumb = $('#photoThumb');
+    if(src){ thumb.innerHTML = '<img src="' + src + '" onerror="imgFallback(this)" />'; }
+    else { thumb.innerHTML = SILHOUETTE_SVG; }
+  }
+  $('#pPhotoUrl').addEventListener('input', ()=>{ chosenPhoto=$('#pPhotoUrl').value.trim(); updatePhotoThumb(chosenPhoto); });
+  $('#pPhotoFile').addEventListener('change', e=>{
+    const file=e.target.files[0]; if(!file) return;
+    const reader=new FileReader();
+    reader.onload=ev=>{ chosenPhoto=ev.target.result; $('#pPhotoUrl').value=''; updatePhotoThumb(chosenPhoto); };
+    reader.readAsDataURL(file);
+  });
+
+  $('#savePlayer').onclick=()=>{
+    const name=$('#pName').value.trim();
+    const number=$('#pNumber').value.trim();
+    const age=$('#pAge').value.trim();
+    const nationality=$('#natInput').value.trim();
+    const club=$('#pClub').value.trim();
+    const photo=chosenPhoto||'';
+    if(!name){ toast('Enter a name'); return; }
+    if(!chosenPos){ toast('Select a position'); return; }
+    if(nationality && !COUNTRIES.includes(nationality)){ toast('Pick a country from the list'); return; }
+    if(editing){
+      Object.assign(editing,{name,number:number===''?'':Number(number),age:age===''?'':Number(age),position:chosenPos,nationality,club,photo});
+      DB.savePlayers(); closeSheet(); render(); toast('Player updated');
+    } else {
+      const np={id:DB.uid(),name,number:number===''?'':Number(number),age:age===''?'':Number(age),position:chosenPos,nationality,club,photo};
+      DB.players.push(np); DB.savePlayers(); closeSheet();
+      if(onSaved) onSaved(np.id); else { render(); }
+      toast('Player added');
+    }
+  };
+}
+
+function setupNationalityCombo(input, listEl){
+  let hl=-1, filtered=[];
+  function refresh(){
+    const q=input.value.trim().toLowerCase();
+    filtered=COUNTRIES.filter(c=>c.toLowerCase().includes(q)).slice(0,80);
+    if(!filtered.length){ listEl.innerHTML=`<div class="combo-empty">No countries found</div>`; }
+    else { listEl.innerHTML=filtered.map((c,i)=>`<div class="combo-opt ${i===hl?'hl':''}" data-c="${esc(c)}">${esc(c)}</div>`).join(''); }
+    listEl.querySelectorAll('.combo-opt').forEach(o=>o.addEventListener('mousedown',e=>{ e.preventDefault(); pick(o.dataset.c); }));
+  }
+  function pick(c){ input.value=c; listEl.classList.remove('open'); }
+  input.addEventListener('focus',()=>{ hl=-1; refresh(); listEl.classList.add('open'); });
+  input.addEventListener('input',()=>{ hl=-1; refresh(); listEl.classList.add('open'); });
+  input.addEventListener('blur',()=>{ setTimeout(()=>listEl.classList.remove('open'),150); });
+  input.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){ e.preventDefault(); hl=Math.min(hl+1,filtered.length-1); refresh(); scrollHl(); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); hl=Math.max(hl-1,0); refresh(); scrollHl(); }
+    else if(e.key==='Enter'){ if(filtered[hl]){ e.preventDefault(); pick(filtered[hl]); } }
+  });
+  function scrollHl(){ const el=listEl.querySelector('.combo-opt.hl'); if(el) el.scrollIntoView({block:'nearest'}); }
+}
+
+/* ============================== SQUADS ============================== */
+function renderSquads(){
+  const list=DB.squads.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const importBtn=`<button class="btn btn-ghost" id="importDbBtn" style="margin-bottom:16px;">${icon('download')} Import Database</button>`;
+  return importBtn+(list.length? `<div class="list">${list.map(squadItemHTML).join('')}</div>`
+    : emptyState('shield','No squads yet.','Tap "+ New" to create a squad, or import a ready-made database.'));
+}
+function squadItemHTML(s){
+  return `
+    <div class="item" data-open-squad="${s.id}" style="cursor:pointer">
+      <div class="pos-badge">${icon('shield')}</div>
+      <div class="info">
+        <div class="nm">${esc(s.name)}</div>
+        <div class="sub"><span>${s.playerIds.length} player${s.playerIds.length===1?'':'s'}</span></div>
+      </div>
+      <div class="acts">
+        <button class="icon-btn" data-rename-squad="${s.id}" aria-label="Rename">${icon('edit')}</button>
+        <button class="icon-btn danger" data-del-squad="${s.id}" aria-label="Delete">${icon('trash')}</button>
+      </div>
+    </div>`;
+}
+afterRender.squads = ()=>{
+  $('#importDbBtn')?.addEventListener('click', openImportSheet);
+  wrap.querySelectorAll('[data-open-squad]').forEach(el=>el.addEventListener('click',e=>{
+    if(e.target.closest('[data-rename-squad]')||e.target.closest('[data-del-squad]')) return;
+    State._squadId=el.dataset.openSquad; go('squadDetail');
+  }));
+  wrap.querySelectorAll('[data-rename-squad]').forEach(b=>b.addEventListener('click',()=>openSquadSheet(b.dataset.renameSquad)));
+  wrap.querySelectorAll('[data-del-squad]').forEach(b=>b.addEventListener('click',()=>confirmDeleteSquad(b.dataset.delSquad)));
+};
+function openSquadSheet(id){
+  const editing=id?squadById(id):null;
+  openSheet(`
+    <h3>${editing?'Rename Squad':'Create Squad'}</h3>
+    <div class="field"><label>Squad name</label><input id="sqName" placeholder="e.g. Arsenal" value="${editing?esc(editing.name):''}" /></div>
+    <button class="btn btn-primary" id="saveSquad">${editing?'Save':'Create Squad'}</button>
+  `);
+  $('#sqName').focus();
+  $('#saveSquad').onclick=()=>{
+    const name=$('#sqName').value.trim();
+    if(!name){ toast('Enter a squad name'); return; }
+    if(editing){ editing.name=name; DB.saveSquads(); }
+    else { DB.squads.push({id:DB.uid(),name,playerIds:[]}); DB.saveSquads(); }
+    closeSheet(); render(); toast(editing?'Squad renamed':'Squad created');
+  };
+}
+function confirmDeleteSquad(id){
+  const s=squadById(id); if(!s) return;
+  openSheet(`
+    <h3>Delete squad?</h3>
+    <p style="color:var(--muted);margin:0 0 18px;font-size:14px;">"${esc(s.name)}" will be deleted. Players remain in the database.</p>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="cancelX">Cancel</button>
+      <button class="btn btn-danger" id="confirmX">Delete</button>
+    </div>`);
+  $('#cancelX').onclick=closeSheet;
+  $('#confirmX').onclick=()=>{ DB.squads=DB.squads.filter(x=>x.id!==id); DB.saveSquads(); closeSheet(); render(); toast('Squad deleted'); };
+}
+
+/* ============================== IMPORT ============================== */
+function openImportSheet(){
+  openSheet(`
+    <h3>Import Database</h3>
+    <p style="color:var(--muted);margin:0 0 16px;font-size:14px;line-height:1.5;">Load a ready-made squad with players, or upload your own JSON file.</p>
+    <div class="section-title" style="margin-top:0;">Bundled Databases</div>
+    <div class="list" id="presetList">
+      ${PRESET_DATABASES.map((db,i)=>`
+        <div class="item" data-preset="${i}" style="cursor:pointer">
+          <div class="pos-badge">${icon('shield')}</div>
+          <div class="info"><div class="nm">${esc(db.name)}</div><div class="sub"><span>${db.players.length} players</span></div></div>
+          <div class="acts"><span class="tag accent">Import</span></div>
+        </div>`).join('')}
+    </div>
+    <div class="section-title">From File</div>
+    <button class="btn btn-ghost" id="pickFileBtn">${icon('download')} Choose JSON File</button>
+    <input id="importFileInput" type="file" accept="application/json,.json" style="display:none" />
+  `);
+  document.querySelectorAll('#presetList [data-preset]').forEach(el=>{
+    el.addEventListener('click',async()=>{ await importDatabase(PRESET_DATABASES[Number(el.dataset.preset)]); });
+  });
+  const fileInput=document.getElementById('importFileInput');
+  document.getElementById('pickFileBtn').onclick=()=>fileInput.click();
+  fileInput.onchange=()=>{
+    const f=fileInput.files&&fileInput.files[0]; if(!f) return;
+    const reader=new FileReader();
+    reader.onload=async()=>{ try{ await importDatabase(JSON.parse(reader.result)); }catch(err){ toast('Invalid JSON file'); } };
+    reader.onerror=()=>toast('Could not read file');
+    reader.readAsText(f);
+  };
+}
+async function fetchWikiPhoto(wikiTitle){
+  if(!wikiTitle) return '';
+  try{
+    const url='https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(wikiTitle);
+    const r=await fetch(url,{headers:{'Accept':'application/json'}});
+    if(!r.ok) return '';
+    const j=await r.json();
+    return j.thumbnail?.source||'';
+  }catch(e){ return ''; }
+}
+async function importDatabase(data){
+  if(!data||!Array.isArray(data.players)||!data.players.length){ toast('No players found in file'); return; }
+  const squadName=(data.name||'Imported Squad').toString().trim()||'Imported Squad';
+  const newPlayerIds=[]; let imported=0; const parsedPlayers=[];
+  data.players.forEach(raw=>{
+    if(!raw||!raw.name) return;
+    const name=String(raw.name).trim();
+    let position=String(raw.position||'').toUpperCase().trim();
+    if(!POSITIONS.includes(position)) position='CM';
+    let nationality=raw.nationality?String(raw.nationality).trim():'';
+    if(nationality&&!COUNTRIES.includes(nationality)) nationality='';
+    const num=raw.shirtNumber!=null&&raw.shirtNumber!==''?Number(raw.shirtNumber):'';
+    const age=raw.age!=null&&raw.age!==''?Number(raw.age):'';
+    const club=raw.club?String(raw.club).trim():'';
+    const wiki=raw.wiki?String(raw.wiki).trim():'';
+    const np={id:DB.uid(),name,number:Number.isFinite(num)?num:'',age:Number.isFinite(age)?age:'',position,nationality,club,photo:'',wiki};
+    parsedPlayers.push(np); imported++;
+  });
+  parsedPlayers.forEach(np=>{ DB.players.push(np); newPlayerIds.push(np.id); });
+  const squad={id:DB.uid(),name:squadName,playerIds:newPlayerIds};
+  DB.squads.push(squad); DB.savePlayers(); DB.saveSquads();
+  closeSheet(); render();
+  toast('Imported '+imported+' players — fetching photos…');
+  await Promise.all(parsedPlayers.map(async np=>{
+    if(!np.wiki) return;
+    const photo=await fetchWikiPhoto(np.wiki);
+    if(photo){ const stored=DB.players.find(x=>x.id===np.id); if(stored) stored.photo=photo; }
+  }));
+  DB.savePlayers(); render(); toast('Photos loaded ✓');
+}
+
+/* ============================== SQUAD DETAIL ============================== */
+const POSITION_GROUPS = [
+  {label:'Goalkeepers', positions:['GK']},
+  {label:'Defenders',   positions:['CB','LB','RB']},
+  {label:'Midfielders', positions:['DM','CM','AM']},
+  {label:'Forwards',    positions:['LW','RW','ST']},
+];
+
+function renderSquadDetail(){
+  const s=squadById(State._squadId);
+  if(!s){ return emptyState('shield','Squad not found.',''); }
+  const players=s.playerIds.map(playerById).filter(Boolean);
+
+  // Build grouped HTML
+  let grouped='';
+  POSITION_GROUPS.forEach(g=>{
+    const group=players.filter(p=>g.positions.includes(p.position)).sort((a,b)=>a.name.localeCompare(b.name));
+    if(!group.length) return;
+    grouped+=`
+      <div class="pos-group">
+        <div class="pos-group-header">
+          <span>${g.label}</span>
+          <span class="pos-group-count">${group.length}</span>
+        </div>
+        <div class="list">
+          ${group.map(p=>squadPlayerItemHTML(p)).join('')}
+        </div>
+      </div>`;
+  });
+  // Any positions not covered by groups
+  const covered=POSITION_GROUPS.flatMap(g=>g.positions);
+  const others=players.filter(p=>!covered.includes(p.position)).sort((a,b)=>a.name.localeCompare(b.name));
+  if(others.length){
+    grouped+=`
+      <div class="pos-group">
+        <div class="pos-group-header"><span>Others</span><span class="pos-group-count">${others.length}</span></div>
+        <div class="list">${others.map(p=>squadPlayerItemHTML(p)).join('')}</div>
+      </div>`;
+  }
+
+  return `
+    <div class="btn-row" style="margin-bottom:16px;">
+      <button class="btn btn-primary" id="addExisting">${icon('user-plus')} Add Existing</button>
+      <button class="btn btn-ghost" id="createInSquad">${icon('plus')} New Player</button>
+    </div>
+    <div class="squad-total">${players.length} Player${players.length===1?'':'s'}</div>
+    ${players.length? grouped : emptyState('user-plus','No players in this squad.','Add players from your database or create new ones.')}
+  `;
+}
+function squadPlayerItemHTML(p){
+  return `
+    <div class="item">
+      ${playerAvatar(p)}
+      <div class="pos-badge">${esc(p.position)}</div>
+      <div class="info">
+        <div class="nm">${p.number!==''&&p.number!=null?'<span style="color:var(--accent);margin-right:3px;">#'+esc(p.number)+'</span>':''}${esc(p.name)}</div>
+        <div class="sub"><span>${esc(p.nationality||'—')}</span>${p.club?'<span>•</span><span>'+esc(p.club)+'</span>':''}</div>
+      </div>
+      <div class="acts">
+        <button class="icon-btn danger" data-remove="${p.id}" aria-label="Remove from squad">${icon('minus')}</button>
+      </div>
+    </div>`;
+}
+afterRender.squadDetail = ()=>{
+  $('#addExisting')?.addEventListener('click', openAddExistingSheet);
+  $('#createInSquad')?.addEventListener('click', ()=>{
+    openPlayerSheet(null,(pid)=>{
+      const s=squadById(State._squadId);
+      if(s&&!s.playerIds.includes(pid)){ s.playerIds.push(pid); DB.saveSquads(); }
+      closeSheet(); render(); toast('Player added to squad');
+    });
+  });
+  wrap.querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',()=>{
+    const s=squadById(State._squadId);
+    s.playerIds=s.playerIds.filter(pid=>pid!==b.dataset.remove);
+    DB.saveSquads(); render(); toast('Removed from squad');
+  }));
+};
+function openAddExistingSheet(){
+  const s=squadById(State._squadId);
+  const available=DB.players.filter(p=>!s.playerIds.includes(p.id)).sort((a,b)=>a.name.localeCompare(b.name));
+  openSheet(`
+    <h3>Add Players</h3>
+    <div class="search-bar" style="margin-bottom:12px;">${icon('search')}<input id="aeSearch" placeholder="Search database..." /></div>
+    <div id="aeList" class="list" style="max-height:50dvh;overflow-y:auto;">
+      ${available.length? available.map(p=>aeRow(p)).join('') : '<div class="combo-empty">No more players available.</div>'}
+    </div>
+    <button class="btn btn-primary" id="aeDone" style="margin-top:14px;">Done</button>
+  `);
+  function aeRefresh(q){
+    q=(q||'').toLowerCase();
+    const filt=available.filter(p=>p.name.toLowerCase().includes(q)||p.position.toLowerCase().includes(q));
+    $('#aeList').innerHTML=filt.length? filt.map(p=>aeRow(p)).join('') : '<div class="combo-empty">No players found</div>';
+    bindAe();
+  }
+  function bindAe(){
+    $('#aeList').querySelectorAll('[data-add]').forEach(r=>r.addEventListener('click',()=>{
+      const pid=r.dataset.add;
+      if(!s.playerIds.includes(pid)){ s.playerIds.push(pid); DB.saveSquads(); }
+      r.classList.add('sel'); r.querySelector('.actlbl').textContent='Added'; toast('Added');
+    }));
+  }
+  bindAe();
+  $('#aeSearch').addEventListener('input',e=>aeRefresh(e.target.value));
+  $('#aeDone').onclick=()=>{ closeSheet(); render(); };
+}
+function aeRow(p){
+  return '<div class="select-row" data-add="'+p.id+'">'
+    +playerAvatar(p)
+    +'<div class="pos-badge" style="width:38px;height:38px;">'+esc(p.position)+'</div>'
+    +'<div class="info"><div class="nm">'+esc(p.name)+'</div><div class="sub"><span>'+esc(p.nationality||'—')+'</span></div></div>'
+    +'<span class="tag accent actlbl">Add</span>'
+    +'</div>';
+}
+
+/* ============================== LINEUP CREATION FLOW ============================== */
+function openCreateLineupSheet(){
+  if(!DB.squads.length && !DB.players.length){ toast('Add players first'); return; }
+  const squads=DB.squads.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  openSheet(`
+    <h3>New Lineup</h3>
+    ${squads.length?`
+      <div class="section-title" style="margin-top:0">From a Squad</div>
+      <div class="list" style="margin-bottom:14px;">
+        ${squads.map(s=>'<div class="item" data-pick="'+s.id+'" style="cursor:pointer">'
+          +'<div class="pos-badge">'+icon('shield')+'</div>'
+          +'<div class="info"><div class="nm">'+esc(s.name)+'</div><div class="sub"><span>'+s.playerIds.length+' players</span></div></div>'
+          +'<span style="color:var(--muted)">'+icon('chevron')+'</span>'
+          +'</div>').join('')}
+      </div>`:''}
+    ${DB.players.length?`
+      <div class="section-title">From All Players</div>
+      <div class="item" data-pick-all style="cursor:pointer">
+        <div class="pos-badge">${icon('users')}</div>
+        <div class="info"><div class="nm">All Players</div><div class="sub"><span>${DB.players.length} in database</span></div></div>
+        <span style="color:var(--muted)">${icon('chevron')}</span>
+      </div>`:''}
+  `);
+  document.querySelectorAll('[data-pick]').forEach(el=>el.addEventListener('click',()=>{
+    const s=squadById(el.dataset.pick);
+    if(!s||!s.playerIds.length){ toast('This squad has no players'); return; }
+    State.builder={id:null,name:s.name+' — Matchday',formation:FORMATION_NAMES[0],source:'squad',squadId:s.id,xi:[],bench:[],reserves:[],positions:{}};
+    closeSheet(); go('lineupSelectXI');
+  }));
+  document.querySelector('[data-pick-all]')?.addEventListener('click',()=>{
+    State.builder={id:null,name:'',formation:FORMATION_NAMES[0],source:'all',squadId:null,xi:[],bench:[],reserves:[],positions:{}};
+    closeSheet(); go('lineupSelectXI');
+  });
+}
+
+/* Select players for the matchday squad (XI + bench + reserves) */
+function renderLineupSelectXI(){
+  const b=State.builder;
+  let pool;
+  if(b.source==='squad'){ const s=squadById(b.squadId); pool=s.playerIds.map(playerById).filter(Boolean); }
+  else pool=DB.players.slice();
+  pool.sort((a,b2)=>a.name.localeCompare(b2.name));
+  const allSel=[...b.xi,...b.bench];
+  return `
+    <div class="counter-pill">
+      <div class="pill">
+        <span>Select matchday players</span>
+        <span>XI + Bench: <span class="c">${allSel.length}</span></span>
+      </div>
+    </div>
+    <div class="list">
+      ${pool.map(p=>{
+        const sel=allSel.includes(p.id);
+        return '<div class="select-row '+(sel?'sel':'')+'" data-toggle="'+p.id+'">'
+          +'<div class="check">'+icon('check')+'</div>'
+          +playerAvatar(p)
+          +'<div class="pos-badge" style="width:38px;height:38px;">'+esc(p.position)+'</div>'
+          +'<div class="info"><div class="nm">'+(p.number!=null&&p.number!==''?'#'+esc(p.number)+' ':'')+esc(p.name)+'</div>'
+          +'<div class="sub"><span>'+esc(p.position)+'</span>'+(p.nationality?'<span>•</span><span>'+esc(p.nationality)+'</span>':'')+'</div></div>'
+          +'</div>';
+      }).join('')}
+    </div>
+    <button class="btn btn-primary" id="toPitch" style="margin-top:18px;">Continue to Matchday →</button>
+  `;
+}
+afterRender.lineupSelectXI = ()=>{
+  const b=State.builder;
+  wrap.querySelectorAll('[data-toggle]').forEach(r=>r.addEventListener('click',()=>{
+    const id=r.dataset.toggle;
+    const inXI=b.xi.indexOf(id); const inBench=b.bench.indexOf(id);
+    if(inXI>=0){ b.xi.splice(inXI,1); r.classList.remove('sel'); }
+    else if(inBench>=0){ b.bench.splice(inBench,1); r.classList.remove('sel'); }
+    else {
+      if(b.xi.length<11) b.xi.push(id);
+      else b.bench.push(id);
+      r.classList.add('sel');
+    }
+    wrap.querySelector('.pill .c').textContent=[...b.xi,...b.bench].length;
+  }));
+  $('#toPitch').onclick=()=>{
+    if(b.xi.length===0){ toast('Select at least 1 player for the XI'); return; }
+    applyFormation(b, b.formation, true);
+    go('pitch');
+  };
+};
+
+/* ============================== FORMATION ============================== */
+function applyFormation(b, formationName, force){
+  b.formation=formationName;
+  const slots=FORMATIONS[formationName]||[];
+  b.positions=b.positions||{};
+  b.xi.forEach((id,idx)=>{
+    if(force||!b.positions[id]){
+      const slot=slots[idx]||{x:50,y:50};
+      b.positions[id]={x:slot.x,y:slot.y};
+    }
+  });
+}
+
+/* ============================== PITCH SCREEN (Phase 1.5 + 2) ============================== */
+function renderPitch(){
+  const b=State.builder;
+  const xiCount=b.xi.length, benchCount=b.bench.length, resCount=b.reserves.length;
+  const total=xiCount+benchCount+resCount;
+  return `
+    <div class="pitch-screen">
+
+      <!-- Formation bar -->
+      <div class="formation-bar">
+        ${FORMATION_NAMES.map(f=>'<div class="form-chip '+(f===b.formation?'sel':'')+'" data-form="'+f+'">'+f+'</div>').join('')}
+      </div>
+
+      <!-- Matchday stats -->
+      <div class="md-stats">
+        <div class="md-stat"><div class="n">${total}</div><div class="l">Total</div></div>
+        <div class="md-stat"><div class="n">${xiCount}</div><div class="l">Starting XI</div></div>
+        <div class="md-stat"><div class="n">${benchCount}</div><div class="l">Bench</div></div>
+        <div class="md-stat"><div class="n">${resCount}</div><div class="l">Reserves</div></div>
+      </div>
+
+      <!-- Phase 2: Drawing toolbar (hidden until draw mode active) -->
+      <div class="draw-toolbar" id="drawToolbar">
+        <!-- Row 1: Tools -->
+        <div class="draw-toolbar-row">
+          <span class="tb-label">Tool</span>
+          <div class="tb-sep"></div>
+          <button class="tool-btn sel" data-tool="arrow" title="Arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19L19 5"/><path d="M8 5h11v11"/></svg>
+          </button>
+          <button class="tool-btn" data-tool="run" title="Run (curved)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"><path d="M5 19 Q12 5 19 12"/></svg>
+          </button>
+          <button class="tool-btn" data-tool="freehand" title="Freehand">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17c3-3 4-7 8-7s6 5 9 2"/></svg>
+          </button>
+          <button class="tool-btn" data-tool="zone" title="Zone / Rectangle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>
+          </button>
+          <button class="tool-btn" data-tool="circle" title="Circle zone">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>
+          </button>
+          <button class="tool-btn" data-tool="cross" title="Cross / X mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+          <div class="tb-sep"></div>
+          <button class="tool-btn undo-btn" id="tbUndo" title="Undo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h10a6 6 0 0 1 0 12H9"/><path d="M3 10l4-4-4-4"/></svg>
+          </button>
+          <button class="tool-btn clear-btn" id="tbClear" title="Clear all">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+          </button>
+        </div>
+        <!-- Row 2: Color + Size -->
+        <div class="draw-toolbar-row">
+          <span class="tb-label">Color</span>
+          <div class="tb-sep"></div>
+          ${['#2bd576','#ef4a5a','#f5a623','#4fc3f7','#fff','#000'].map((c,i)=>
+            '<div class="color-swatch'+(i===0?' sel':'')+'" data-color="'+c+'" style="background:'+c+'" title="'+c+'"></div>'
+          ).join('')}
+          <div class="tb-sep"></div>
+          <span class="tb-label">Size</span>
+          <div class="tb-sep"></div>
+          <div class="size-pill sel" data-size="3">S</div>
+          <div class="size-pill" data-size="5">M</div>
+          <div class="size-pill" data-size="9">L</div>
+        </div>
+      </div>
+
+      <!-- Quick actions -->
+      <div class="quick-actions">
+        <button class="qa-btn accent" id="qaAutoFill">${icon('plus')} Auto-fill XI</button>
+        <button class="qa-btn" id="qaClearXI">${icon('trash')} Clear XI</button>
+        <button class="qa-btn" id="qaResetPos">${icon('refresh')} Reset Positions</button>
+        <button class="qa-btn" id="qaMoveRes">${icon('users')} Unused → Reserves</button>
+        <button class="qa-btn" id="qaDrawMode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+          Draw
+        </button>
+        <button class="qa-btn accent" id="qaExport">${icon('download')} Export PNG</button>
+      </div>
+
+      <!-- Scrollable body -->
+      <div class="pitch-body" id="pitchBody">
+
+        <!-- Pitch -->
+        <div class="pitch-holder">
+          <div class="pitch" id="pitch">
+            <div class="line halfway"></div>
+            <div class="center-circle"></div>
+            <div class="center-spot"></div>
+            <div class="box top"></div><div class="box-sm top"></div>
+            <div class="box bottom"></div><div class="box-sm bottom"></div>
+            <canvas id="drawCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Bench section -->
+        <div class="squad-section">
+          <div class="squad-section-header">
+            <h3>${icon('users')} Bench <span class="badge">${benchCount}</span></h3>
+          </div>
+          <div class="bench-drop-zone" id="benchDropZone">Drop here to add to bench</div>
+          <div id="benchList">
+            ${b.bench.map(id=>benchPlayerHTML(id,'bench')).join('')}
+          </div>
+        </div>
+
+        <!-- Reserves section -->
+        <div class="squad-section">
+          <div class="squad-section-header">
+            <h3>${icon('users')} Reserves <span class="badge">${resCount}</span></h3>
+          </div>
+          <div class="bench-drop-zone" id="reservesDropZone">Drop here to add to reserves</div>
+          <div id="reservesList">
+            ${b.reserves.map(id=>benchPlayerHTML(id,'reserves')).join('')}
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Save bar (outside pitch-body, part of flex column) -->
+    </div>
+    <div class="pitch-save-bar">
+      <button class="btn btn-ghost btn-sm" id="cancelPitch" style="flex:1">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="saveLineup" style="flex:2">${b.id?'Update':'Save'} Lineup</button>
+    </div>`;
+}
+
+function benchPlayerHTML(id, section){
+  const p=playerById(id); if(!p) return '';
+  return '<div class="bench-player" data-id="'+id+'" data-section="'+section+'" draggable="true">'
+    +benchAvatar(p)
+    +'<div class="bp-num">'+(p.number!=null&&p.number!==''?'#'+esc(p.number):'—')+'</div>'
+    +'<div class="bp-info">'
+      +'<div class="bp-name">'+esc(p.name)+'</div>'
+      +'<div class="bp-sub"><span>'+esc(p.position)+'</span>'+(p.club?'<span>'+esc(p.club)+'</span>':'')+'</div>'
+    +'</div>'
+    +'<div class="bp-pos">'+esc(p.position)+'</div>'
+    +'<div class="bp-acts">'
+      +'<button onclick="openMoveSheet(\''+id+'\',\''+section+'\')" title="Move player"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 9l7-7 7 7"/><path d="M5 15l7 7 7-7"/></svg></button>'
+    +'</div>'
+    +'</div>';
+}
+
+afterRender.pitch = ()=>{
+  const b=State.builder;
+  const pitch=document.getElementById('pitch');
+  const pitchBody=document.getElementById('pitchBody');
+
+  /* ---- Phase 2: Drawing state ---- */
+  const drawState={
+    active:false,
+    tool:'arrow',      // arrow | run | freehand | zone | circle | cross
+    color:'#2bd576',
+    size:3,
+    strokes:[],        // saved strokes for undo
+    current:null,      // stroke in progress
+  };
+  // Restore saved strokes if any
+  if(b.drawStrokes) drawState.strokes=JSON.parse(JSON.stringify(b.drawStrokes));
+
+  /* ---- Place markers for XI ---- */
+  b.xi.forEach(id=>{
+    const p=playerById(id); if(!p) return;
+    const pos=b.positions[id]||{x:50,y:50};
+    const m=document.createElement('div');
+    m.className='marker'; m.dataset.id=id;
+    m.style.left=pos.x+'%'; m.style.top=pos.y+'%';
+    const fl=p.number!=null&&p.number!==''?String(p.number):p.position;
+    const dotInner=p.photo
+      ? '<img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" onerror="this.parentNode.classList.remove(\'has-photo\');this.remove();this.parentNode.textContent=\''+fl+'\'" />'
+      : fl;
+    m.innerHTML='<div class="dot'+(p.photo?' has-photo':'')+'">'+dotInner+'</div>'
+      +'<div class="nm">'+esc(p.name)+'</div>'
+      +'<div class="pos-lbl">'+esc(p.position)+'</div>';
+    pitch.appendChild(m);
+    makeMarkerDraggable(m, pitch, pitchBody, b);
+  });
+
+  /* Formation chips */
+  wrap.querySelectorAll('[data-form]').forEach(c=>c.addEventListener('click',()=>{
+    applyFormation(b,c.dataset.form,true); render();
+  }));
+
+  /* Quick actions */
+  document.getElementById('qaAutoFill')?.addEventListener('click',()=>{
+    autoFillXI(b); applyFormation(b,b.formation,true); render(); toast('XI auto-filled');
+  });
+  document.getElementById('qaClearXI')?.addEventListener('click',()=>{
+    b.bench=[...b.bench,...b.xi]; b.xi=[]; b.positions={}; render(); toast('Starting XI cleared');
+  });
+  document.getElementById('qaResetPos')?.addEventListener('click',()=>{
+    applyFormation(b,b.formation,true); render(); toast('Positions reset');
+  });
+  document.getElementById('qaMoveRes')?.addEventListener('click',()=>{
+    // all players not in XI or bench go to reserves
+    const all=[...b.xi,...b.bench,...b.reserves];
+    const used=new Set([...b.xi,...b.bench]);
+    const unused=all.filter(id=>!used.has(id));
+    // also add any pool players not yet in any list
+    const pool=b.source==='squad'
+      ? (squadById(b.squadId)?.playerIds||[])
+      : DB.players.map(p=>p.id);
+    pool.forEach(id=>{ if(!b.xi.includes(id)&&!b.bench.includes(id)&&!b.reserves.includes(id)) b.reserves.push(id); });
+    unused.forEach(id=>{ if(!b.reserves.includes(id)) b.reserves.push(id); });
+    render(); toast('Unused players moved to Reserves');
+  });
+  document.getElementById('qaExport')?.addEventListener('click',()=>exportLineupPNG(b, drawState));
+
+  /* ---- Phase 2: Draw mode toggle ---- */
+  const drawBtn=document.getElementById('qaDrawMode');
+  const toolbar=document.getElementById('drawToolbar');
+  const canvas=document.getElementById('drawCanvas');
+
+  function resizeCanvas(){
+    canvas.width=pitch.offsetWidth;
+    canvas.height=pitch.offsetHeight;
+    redrawStrokes();
+  }
+
+  function toggleDrawMode(on){
+    drawState.active=on;
+    drawBtn.classList.toggle('draw-active',on);
+    drawBtn.innerHTML=(on
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="9" cy="7" r="3"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><path d="M17 8v6M14 11h6"/></svg> Players'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg> Draw');
+    toolbar.classList.toggle('visible',on);
+    canvas.classList.toggle('active',on);
+    // Enable/disable marker pointer events
+    pitch.querySelectorAll('.marker').forEach(m=>{
+      m.style.pointerEvents=on?'none':'auto';
+    });
+    if(on){ resizeCanvas(); toast('Draw mode — tap pitch to annotate'); }
+    else { toast('Player mode'); }
+  }
+
+  drawBtn.addEventListener('click',()=>toggleDrawMode(!drawState.active));
+
+  /* Toolbar: tools */
+  toolbar.querySelectorAll('[data-tool]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      toolbar.querySelectorAll('[data-tool]').forEach(b2=>b2.classList.remove('sel'));
+      btn.classList.add('sel');
+      drawState.tool=btn.dataset.tool;
+    });
+  });
+  /* Toolbar: colors */
+  toolbar.querySelectorAll('[data-color]').forEach(sw=>{
+    sw.addEventListener('click',()=>{
+      toolbar.querySelectorAll('[data-color]').forEach(s2=>s2.classList.remove('sel'));
+      sw.classList.add('sel');
+      drawState.color=sw.dataset.color;
+    });
+  });
+  /* Toolbar: sizes */
+  toolbar.querySelectorAll('[data-size]').forEach(pill=>{
+    pill.addEventListener('click',()=>{
+      toolbar.querySelectorAll('[data-size]').forEach(p2=>p2.classList.remove('sel'));
+      pill.classList.add('sel');
+      drawState.size=Number(pill.dataset.size);
+    });
+  });
+  /* Undo */
+  document.getElementById('tbUndo')?.addEventListener('click',()=>{
+    if(drawState.strokes.length){ drawState.strokes.pop(); b.drawStrokes=drawState.strokes; redrawStrokes(); }
+    else toast('Nothing to undo');
+  });
+  /* Clear */
+  document.getElementById('tbClear')?.addEventListener('click',()=>{
+    drawState.strokes=[]; b.drawStrokes=[]; redrawStrokes(); toast('Canvas cleared');
+  });
+
+  /* ---- Canvas drawing engine ---- */
+  const ctx2=canvas.getContext('2d');
+
+  function getCanvasPoint(e){
+    const r=canvas.getBoundingClientRect();
+    const t=e.touches?e.touches[0]:e;
+    return {x:(t.clientX-r.left)*(canvas.width/r.width), y:(t.clientY-r.top)*(canvas.height/r.height)};
+  }
+
+  function redrawStrokes(){
+    if(!ctx2) return;
+    ctx2.clearRect(0,0,canvas.width,canvas.height);
+    drawState.strokes.forEach(s=>renderStroke(ctx2,s,canvas.width,canvas.height));
+  }
+
+  function renderStroke(c,s,W,H){
+    c.save();
+    c.strokeStyle=s.color; c.fillStyle=s.color;
+    c.lineWidth=s.size; c.lineCap='round'; c.lineJoin='round';
+    const x1=s.x1*W, y1=s.y1*H, x2=s.x2*W, y2=s.y2*H;
+
+    if(s.tool==='arrow'){
+      drawArrow(c,x1,y1,x2,y2,s.size);
+    } else if(s.tool==='run'){
+      drawCurvedArrow(c,x1,y1,x2,y2,s.size);
+    } else if(s.tool==='freehand'){
+      const pts=s.points.map(p=>({x:p.x*W,y:p.y*H}));
+      if(pts.length<2) return;
+      c.beginPath(); c.moveTo(pts[0].x,pts[0].y);
+      for(let i=1;i<pts.length;i++) c.lineTo(pts[i].x,pts[i].y);
+      c.stroke();
+    } else if(s.tool==='zone'){
+      const rx=Math.min(x1,x2),ry=Math.min(y1,y2),rw=Math.abs(x2-x1),rh=Math.abs(y2-y1);
+      c.globalAlpha=0.22; c.fillRect(rx,ry,rw,rh); c.globalAlpha=1;
+      c.lineWidth=s.size; c.strokeRect(rx,ry,rw,rh);
+    } else if(s.tool==='circle'){
+      const rx=Math.abs(x2-x1)/2, ry2=Math.abs(y2-y1)/2;
+      const cx=(x1+x2)/2, cy=(y1+y2)/2;
+      c.beginPath(); c.ellipse(cx,cy,rx,ry2,0,0,Math.PI*2);
+      c.globalAlpha=0.18; c.fill(); c.globalAlpha=1;
+      c.lineWidth=s.size; c.stroke();
+    } else if(s.tool==='cross'){
+      const r=Math.max(10,Math.min(Math.abs(x2-x1),Math.abs(y2-y1))/2);
+      const cx=(x1+x2)/2, cy=(y1+y2)/2;
+      c.lineWidth=s.size+1;
+      c.beginPath(); c.moveTo(cx-r,cy-r); c.lineTo(cx+r,cy+r); c.stroke();
+      c.beginPath(); c.moveTo(cx+r,cy-r); c.lineTo(cx-r,cy+r); c.stroke();
+    }
+    c.restore();
+  }
+
+  function drawArrow(c,x1,y1,x2,y2,size){
+    const hw=Math.max(size*3,8), hl=Math.max(size*5,14);
+    const angle=Math.atan2(y2-y1,x2-x1);
+    const ex=x2-Math.cos(angle)*hl*0.3, ey=y2-Math.sin(angle)*hl*0.3;
+    c.beginPath(); c.moveTo(x1,y1); c.lineTo(ex,ey); c.stroke();
+    c.beginPath();
+    c.moveTo(x2,y2);
+    c.lineTo(x2-hl*Math.cos(angle-0.4),y2-hl*Math.sin(angle-0.4));
+    c.lineTo(x2-hl*Math.cos(angle+0.4),y2-hl*Math.sin(angle+0.4));
+    c.closePath(); c.fill();
+  }
+
+  function drawCurvedArrow(c,x1,y1,x2,y2,size){
+    const mx=(x1+x2)/2-(y2-y1)*0.35, my=(y1+y2)/2+(x2-x1)*0.35;
+    const hw=Math.max(size*3,8), hl=Math.max(size*5,14);
+    c.beginPath(); c.moveTo(x1,y1); c.quadraticCurveTo(mx,my,x2,y2);
+    c.setLineDash([size*2.5,size*2]); c.stroke(); c.setLineDash([]);
+    const angle=Math.atan2(y2-my,x2-mx);
+    c.beginPath();
+    c.moveTo(x2,y2);
+    c.lineTo(x2-hl*Math.cos(angle-0.4),y2-hl*Math.sin(angle-0.4));
+    c.lineTo(x2-hl*Math.cos(angle+0.4),y2-hl*Math.sin(angle+0.4));
+    c.closePath(); c.fill();
+  }
+
+  /* Pointer events on canvas */
+  let isDrawing=false, startPt=null;
+
+  canvas.addEventListener('pointerdown',e=>{
+    if(!drawState.active) return;
+    e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+    isDrawing=true;
+    const pt=getCanvasPoint(e);
+    startPt={x:pt.x/canvas.width, y:pt.y/canvas.height};
+    if(drawState.tool==='freehand'){
+      drawState.current={tool:'freehand',color:drawState.color,size:drawState.size,points:[startPt]};
+    } else {
+      drawState.current={tool:drawState.tool,color:drawState.color,size:drawState.size,x1:startPt.x,y1:startPt.y,x2:startPt.x,y2:startPt.y};
+    }
+  },{passive:false});
+
+  canvas.addEventListener('pointermove',e=>{
+    if(!isDrawing||!drawState.current) return;
+    e.preventDefault();
+    const pt=getCanvasPoint(e);
+    const nx=pt.x/canvas.width, ny=pt.y/canvas.height;
+    if(drawState.tool==='freehand'){
+      drawState.current.points.push({x:nx,y:ny});
+    } else {
+      drawState.current.x2=nx; drawState.current.y2=ny;
+    }
+    // Live preview
+    redrawStrokes();
+    renderStroke(ctx2,drawState.current,canvas.width,canvas.height);
+  },{passive:false});
+
+  canvas.addEventListener('pointerup',e=>{
+    if(!isDrawing||!drawState.current) return;
+    isDrawing=false;
+    // Only save if stroke has meaningful size
+    const s=drawState.current;
+    const hasSize = s.tool==='freehand'
+      ? s.points.length>2
+      : (Math.abs(s.x2-s.x1)>0.01||Math.abs(s.y2-s.y1)>0.01);
+    if(hasSize){ drawState.strokes.push(s); b.drawStrokes=drawState.strokes; }
+    drawState.current=null;
+    redrawStrokes();
+  });
+
+  /* Pitch drop zone for dragging from bench */
+  setupPitchDrop(pitch, b);
+
+  /* Bench drop zone */
+  setupBenchDrop(document.getElementById('benchDropZone'),'bench', b);
+  setupBenchDrop(document.getElementById('reservesDropZone'),'reserves', b);
+
+  /* Wire HTML5 drag events on bench/reserves player cards */
+  document.querySelectorAll('.bench-player[draggable]').forEach(card=>{
+    card.addEventListener('dragstart',e=>{
+      e.dataTransfer.setData('text/plain', card.dataset.id);
+      e.dataTransfer.setData('text/section', card.dataset.section);
+      e.dataTransfer.effectAllowed='move';
+      card.classList.add('dragging');
+    });
+    card.addEventListener('dragend',()=>card.classList.remove('dragging'));
+  });
+
+  /* Touch drag for bench→pitch/bench/reserves on mobile */
+  setupTouchDrag(b, pitch);
+
+  /* Save / cancel */
+  document.getElementById('saveLineup')?.addEventListener('click',()=>openSaveLineupSheet());
+  document.getElementById('cancelPitch')?.addEventListener('click',()=>{ State.builder=null; back(); });
+};
+
+/* Auto-fill XI with best-position players */
+function autoFillXI(b){
+  const pool=[...b.xi,...b.bench,...b.reserves];
+  if(!pool.length) return;
+  const slots=FORMATIONS[b.formation]||[];
+  const needed=Math.min(11,slots.length);
+  const used=new Set();
+  const xi=[];
+  // Try to match by role
+  slots.slice(0,needed).forEach(slot=>{
+    const match=pool.find(id=>!used.has(id)&&playerById(id)?.position===slot.role);
+    if(match){ xi.push(match); used.add(match); }
+  });
+  // Fill remaining slots with any unused player
+  pool.forEach(id=>{ if(!used.has(id)&&xi.length<needed){ xi.push(id); used.add(id); } });
+  const movedToBench=b.xi.filter(id=>!xi.includes(id));
+  const movedToXI=xi.filter(id=>!b.xi.includes(id));
+  // Remove from bench/reserves those now in XI
+  b.bench=b.bench.filter(id=>!xi.includes(id));
+  b.reserves=b.reserves.filter(id=>!xi.includes(id));
+  // Return displaced XI to bench
+  movedToBench.forEach(id=>{ if(!b.bench.includes(id)&&!b.reserves.includes(id)) b.bench.push(id); });
+  b.xi=xi;
+}
+
+/* Draggable markers on pitch */
+function makeMarkerDraggable(marker, pitch, pitchBody, b){
+  let dragging=false, startX,startY,baseLeft,baseTop,rect,longPressTimer;
+
+  function onDown(e){
+    rect=pitch.getBoundingClientRect();
+    const pt=getPoint(e);
+    startX=pt.x; startY=pt.y;
+    baseLeft=parseFloat(marker.style.left); baseTop=parseFloat(marker.style.top);
+    longPressTimer=setTimeout(()=>{
+      dragging=true; marker.classList.add('dragging');
+      marker.setPointerCapture?.(e.pointerId);
+    },120);
+    e.preventDefault();
+  }
+  function onMove(e){
+    clearTimeout(longPressTimer);
+    if(!dragging) return;
+    const pt=getPoint(e);
+    let nx=baseLeft+((pt.x-startX)/rect.width)*100;
+    let ny=baseTop+((pt.y-startY)/rect.height)*100;
+    nx=Math.max(4,Math.min(96,nx)); ny=Math.max(3,Math.min(97,ny));
+    marker.style.left=nx+'%'; marker.style.top=ny+'%';
+    e.preventDefault();
+  }
+  function onUp(e){
+    clearTimeout(longPressTimer);
+    if(!dragging){
+      // Tap = open move sheet
+      openMoveSheet(marker.dataset.id,'xi');
+      return;
+    }
+    dragging=false; marker.classList.remove('dragging');
+    b.positions[marker.dataset.id]={x:parseFloat(marker.style.left),y:parseFloat(marker.style.top)};
+    // Check if dropped outside pitch -> move to bench
+    if(e && e.type!=='pointercancel'){
+      const pt=getPoint(e);
+      const pr=pitch.getBoundingClientRect();
+      if(pt.x<pr.left||pt.x>pr.right||pt.y<pr.top||pt.y>pr.bottom){
+        movePlayer(marker.dataset.id,'xi','bench',b);
+        return;
+      }
+    }
+  }
+  function getPoint(e){ if(e.touches&&e.touches[0]) return {x:e.touches[0].clientX,y:e.touches[0].clientY}; return {x:e.clientX,y:e.clientY}; }
+  marker.addEventListener('pointerdown',onDown,{passive:false});
+  marker.addEventListener('pointermove',onMove,{passive:false});
+  marker.addEventListener('pointerup',onUp);
+  marker.addEventListener('pointercancel',onUp);
+}
+
+/* Pitch drop zone - accept bench players being dragged */
+function setupPitchDrop(pitch, b){
+  pitch.addEventListener('dragover',e=>{ e.preventDefault(); pitch.classList.add('drag-over'); });
+  pitch.addEventListener('dragleave',()=>pitch.classList.remove('drag-over'));
+  pitch.addEventListener('drop',e=>{
+    e.preventDefault(); pitch.classList.remove('drag-over');
+    const id=e.dataTransfer?.getData('text/plain');
+    if(!id) return;
+    const rect=pitch.getBoundingClientRect();
+    const x=((e.clientX-rect.left)/rect.width)*100;
+    const y=((e.clientY-rect.top)/rect.height)*100;
+    const from=e.dataTransfer.getData('text/section')||'bench';
+    if(b.xi.length<11||from==='xi'){
+      movePlayer(id,from,'xi',b);
+      b.positions[id]={x:Math.max(4,Math.min(96,x)),y:Math.max(3,Math.min(97,y))};
+      render();
+    } else { toast('Starting XI is full (11 players max)'); }
+  });
+}
+
+function setupBenchDrop(zone, section, b){
+  zone.addEventListener('dragover',e=>{ e.preventDefault(); zone.classList.add('active'); });
+  zone.addEventListener('dragleave',()=>zone.classList.remove('active'));
+  zone.addEventListener('drop',e=>{
+    e.preventDefault(); zone.classList.remove('active');
+    const id=e.dataTransfer?.getData('text/plain');
+    const from=e.dataTransfer?.getData('text/section')||'xi';
+    if(id) { movePlayer(id,from,section,b); render(); }
+  });
+}
+
+function movePlayer(id, from, to, b){
+  if(from===to) return;
+  // Remove from source
+  if(from==='xi'){ b.xi=b.xi.filter(x=>x!==id); delete b.positions[id]; }
+  else if(from==='bench') b.bench=b.bench.filter(x=>x!==id);
+  else if(from==='reserves') b.reserves=b.reserves.filter(x=>x!==id);
+  // Add to destination
+  if(to==='xi'){
+    if(b.xi.length>=11){ toast('XI is full'); b.bench.push(id); return; }
+    b.xi.push(id);
+    const slots=FORMATIONS[b.formation]||[];
+    const slot=slots[b.xi.length-1]||{x:50,y:50};
+    b.positions[id]={x:slot.x,y:slot.y};
+  } else if(to==='bench'){ b.bench.push(id); }
+  else if(to==='reserves'){ b.reserves.push(id); }
+}
+
+/* Move player sheet (tap on bench/pitch player) */
+function openMoveSheet(id, currentSection){
+  const p=playerById(id); if(!p) return;
+  const b=State.builder;
+  const opts=[];
+  if(currentSection!=='xi') opts.push({to:'xi',label:'Move to Starting XI',sub:'Add to the pitch'});
+  if(currentSection!=='bench') opts.push({to:'bench',label:'Move to Bench',sub:'Substitute player'});
+  if(currentSection!=='reserves') opts.push({to:'reserves',label:'Move to Reserves',sub:'Not in matchday squad'});
+
+  openSheet(`
+    <h3>${esc(p.name)}</h3>
+    <p style="color:var(--muted);font-size:13px;margin:0 0 14px;">${esc(p.position)}${p.number!=null&&p.number!==''?' · #'+esc(p.number):''}</p>
+    ${opts.map(o=>`
+      <div class="move-btn" data-move-to="${o.to}">
+        <div class="move-ico">${icon(o.to==='xi'?'pitch':o.to==='bench'?'users':'minus')}</div>
+        <div class="move-info"><strong>${esc(o.label)}</strong><span>${esc(o.sub)}</span></div>
+      </div>`).join('')}
+    <button class="btn btn-ghost" style="margin-top:6px;" id="cancelMove">Cancel</button>
+  `);
+  $('#cancelMove').onclick=closeSheet;
+  document.querySelectorAll('[data-move-to]').forEach(el=>{
+    el.addEventListener('click',()=>{
+      movePlayer(id,currentSection,el.dataset.moveTo,b);
+      if(el.dataset.moveTo==='xi') applyFormation(b,b.formation,false);
+      closeSheet(); render(); toast('Moved to '+el.dataset.moveTo);
+    });
+  });
+}
+
+/* Save lineup */
+function openSaveLineupSheet(){
+  const b=State.builder;
+  openSheet(`
+    <h3>${b.id?'Update Lineup':'Save Lineup'}</h3>
+    <div class="field">
+      <label>Lineup name</label>
+      <input id="luName" placeholder="e.g. Algeria vs France" value="${esc(b.name||'')}" />
+    </div>
+    <div class="field"><label>Formation</label><input id="luForm" value="${esc(b.formation)}" disabled style="opacity:.7" /></div>
+    <button class="btn btn-primary" id="confirmSave">${b.id?'Update':'Save'}</button>
+  `);
+  $('#luName').focus();
+  $('#confirmSave').onclick=()=>{
+    const name=$('#luName').value.trim();
+    if(!name){ toast('Enter a name'); return; }
+    const now=Date.now();
+    const data={
+      name, formation:b.formation,
+      xi:b.xi.slice(), bench:b.bench.slice(), reserves:b.reserves.slice(),
+      positions:JSON.parse(JSON.stringify(b.positions||{})),
+      drawStrokes:JSON.parse(JSON.stringify(b.drawStrokes||[])),
+      playerIds:b.xi.slice()
+    };
+    if(b.id){
+      const lu=lineupById(b.id);
+      Object.assign(lu,{...data,modified:now});
+      DB.saveLineups(); toast('Lineup updated');
+    } else {
+      const lu={id:DB.uid(),...data,created:now,modified:now};
+      DB.lineups.push(lu); b.id=lu.id; DB.saveLineups(); toast('Lineup saved');
+    }
+    closeSheet(); State.history=[]; go('lineups',{push:false});
+  };
+}
+
+/* ============================== LINEUPS LIST ============================== */
+function renderLineups(){
+  const list=DB.lineups.slice().sort((a,b)=>b.modified-a.modified);
+  if(!list.length) return emptyState('list','No saved lineups yet.','Create one from the Home screen.');
+  return `
+    <button class="btn btn-primary" id="newLineupBtn" style="margin-bottom:16px;">${icon('plus')} New Lineup</button>
+    <div class="list">${list.map(lineupItemHTML).join('')}</div>`;
+}
+function lineupItemHTML(l){
+  const xi=(l.xi||l.playerIds||[]).length;
+  const bench=(l.bench||[]).length;
+  const res=(l.reserves||[]).length;
+  return `
+    <div class="item" style="align-items:flex-start;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:center;gap:12px;width:100%;">
+        <div class="pos-badge">${icon('pitch')}</div>
+        <div class="info">
+          <div class="nm">${esc(l.name)}</div>
+          <div class="sub">
+            <span class="tag accent">${esc(l.formation)}</span>
+            <span>${xi} XI</span>
+            <span>· ${bench} bench</span>
+            ${res?'<span>· '+res+' res</span>':''}
+          </div>
+        </div>
+      </div>
+      <div class="sub" style="color:var(--muted);font-size:11px;width:100%;">
+        Created ${fmtDate(l.created)} · Modified ${fmtDate(l.modified)}
+      </div>
+      <div class="btn-row" style="width:100%;">
+        <button class="btn btn-ghost btn-sm" data-open="${l.id}" style="flex:1">Open</button>
+        <button class="icon-btn" data-rename="${l.id}" aria-label="Rename">${icon('edit')}</button>
+        <button class="icon-btn" data-dup="${l.id}" aria-label="Duplicate">${icon('copy')}</button>
+        <button class="icon-btn danger" data-del-lu="${l.id}" aria-label="Delete">${icon('trash')}</button>
+      </div>
+    </div>`;
+}
+afterRender.lineups = ()=>{
+  $('#newLineupBtn')?.addEventListener('click',()=>{ State.history=['lineups']; openCreateLineupSheet(); });
+  wrap.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openLineup(b.dataset.open)));
+  wrap.querySelectorAll('[data-rename]').forEach(b=>b.addEventListener('click',()=>renameLineup(b.dataset.rename)));
+  wrap.querySelectorAll('[data-dup]').forEach(b=>b.addEventListener('click',()=>duplicateLineup(b.dataset.dup)));
+  wrap.querySelectorAll('[data-del-lu]').forEach(b=>b.addEventListener('click',()=>deleteLineup(b.dataset.delLu)));
+};
+function openLineup(id){
+  const l=lineupById(id); if(!l) return;
+  // Support both old format (playerIds only) and new format (xi/bench/reserves)
+  const xi=l.xi||l.playerIds||[];
+  State.builder={
+    id:l.id, name:l.name, formation:l.formation, source:'saved', squadId:null,
+    xi:xi.slice(), bench:(l.bench||[]).slice(), reserves:(l.reserves||[]).slice(),
+    positions:JSON.parse(JSON.stringify(l.positions||{})),
+    drawStrokes:JSON.parse(JSON.stringify(l.drawStrokes||[]))
+  };
+  State.history=['lineups']; go('pitch');
+}
+function renameLineup(id){
+  const l=lineupById(id); if(!l) return;
+  openSheet(`
+    <h3>Rename Lineup</h3>
+    <div class="field"><label>Name</label><input id="rnInput" value="${esc(l.name)}" /></div>
+    <button class="btn btn-primary" id="rnSave">Save</button>`);
+  $('#rnInput').focus();
+  $('#rnSave').onclick=()=>{ const v=$('#rnInput').value.trim(); if(!v){toast('Enter a name');return;} l.name=v; l.modified=Date.now(); DB.saveLineups(); closeSheet(); render(); toast('Renamed'); };
+}
+function duplicateLineup(id){
+  const l=lineupById(id); if(!l) return;
+  const now=Date.now();
+  DB.lineups.push({
+    id:DB.uid(),name:l.name+' (Copy)',formation:l.formation,
+    xi:(l.xi||l.playerIds||[]).slice(), bench:(l.bench||[]).slice(), reserves:(l.reserves||[]).slice(),
+    playerIds:(l.playerIds||[]).slice(),
+    positions:JSON.parse(JSON.stringify(l.positions||{})),
+    created:now,modified:now
+  });
+  DB.saveLineups(); render(); toast('Lineup duplicated');
+}
+function deleteLineup(id){
+  const l=lineupById(id); if(!l) return;
+  openSheet(`
+    <h3>Delete lineup?</h3>
+    <p style="color:var(--muted);margin:0 0 18px;font-size:14px;">"${esc(l.name)}" will be permanently removed.</p>
+    <div class="btn-row"><button class="btn btn-ghost" id="cancelX">Cancel</button><button class="btn btn-danger" id="confirmX">Delete</button></div>`);
+  $('#cancelX').onclick=closeSheet;
+  $('#confirmX').onclick=()=>{ DB.lineups=DB.lineups.filter(x=>x.id!==id); DB.saveLineups(); closeSheet(); render(); toast('Deleted'); };
+}
+
+/* ============================== SHEET ============================== */
+const overlay=document.getElementById('sheetOverlay');
+const sheet=document.getElementById('sheet');
+function openSheet(html){ sheet.innerHTML='<div class="sheet-handle"></div>'+html; overlay.classList.add('open'); }
+function closeSheet(){ overlay.classList.remove('open'); }
+overlay.addEventListener('click',e=>{ if(e.target===overlay) closeSheet(); });
+
+/* ============================== UI HELPERS ============================== */
+function emptyState(ic,title,sub){
+  return '<div class="empty">'+icon(ic)+'<p><strong>'+esc(title)+'</strong><br>'+esc(sub)+'</p></div>';
+}
+function icon(name){
+  const s='viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+  const paths={
+    'user-plus':'<circle cx="9" cy="7" r="3"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><path d="M17 8v6M14 11h6"/>',
+    'shield':'<path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/>',
+    'pitch':'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="3"/>',
+    'list':'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    'search':'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    'edit':'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    'trash':'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+    'plus':'<path d="M12 5v14M5 12h14"/>',
+    'minus':'<path d="M5 12h14"/>',
+    'users':'<circle cx="9" cy="7" r="3"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><path d="M16 3.5a3 3 0 0 1 0 6"/><path d="M21 21v-1a6 6 0 0 0-4-5.6"/>',
+    'chevron':'<path d="M9 6l6 6-6 6"/>',
+    'check':'<path d="M20 6 9 17l-5-5"/>',
+    'copy':'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+    'download':'<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>',
+    'refresh':'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'
+  };
+  return '<svg '+s+'>'+( paths[name]||'')+'</svg>';
+}
+
+/* ============================== TOUCH DRAG (mobile bench→pitch) ============================== */
+function setupTouchDrag(b, pitch){
+  const pitchBody = document.getElementById('pitchBody');
+  let ghost=null, dragging=null, fromSection=null, startTouch=null, moved=false;
+
+  function createGhost(card){
+    const g=card.cloneNode(true);
+    g.style.cssText='position:fixed;z-index:999;pointer-events:none;opacity:.85;width:'+card.offsetWidth+'px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.5);transform:scale(1.04);transition:none;';
+    document.body.appendChild(g);
+    return g;
+  }
+  function removeGhost(){ if(ghost){ ghost.remove(); ghost=null; } }
+
+  function getDropTarget(x, y){
+    const pitch2=document.getElementById('pitch');
+    const pr=pitch2?.getBoundingClientRect();
+    if(pr && x>=pr.left&&x<=pr.right&&y>=pr.top&&y<=pr.bottom) return {type:'xi',rect:pr};
+    const bz=document.getElementById('benchDropZone');
+    const br=bz?.getBoundingClientRect();
+    if(br && x>=br.left&&x<=br.right&&y>=br.top&&y<=br.bottom) return {type:'bench'};
+    const rz=document.getElementById('reservesDropZone');
+    const rr=rz?.getBoundingClientRect();
+    if(rr && x>=rr.left&&x<=rr.right&&y>=rr.top&&y<=rr.bottom) return {type:'reserves'};
+    return null;
+  }
+
+  pitchBody.addEventListener('touchstart',e=>{
+    const card=e.target.closest('.bench-player[draggable]');
+    if(!card) return;
+    startTouch=e.touches[0];
+    dragging=card;
+    fromSection=card.dataset.section;
+    moved=false;
+  },{passive:true});
+
+  pitchBody.addEventListener('touchmove',e=>{
+    if(!dragging) return;
+    const t=e.touches[0];
+    if(!moved && Math.abs(t.clientX-startTouch.clientX)<6 && Math.abs(t.clientY-startTouch.clientY)<6) return;
+    if(!ghost){ ghost=createGhost(dragging); dragging.style.opacity='0.3'; }
+    moved=true;
+    ghost.style.left=(t.clientX - ghost.offsetWidth/2)+'px';
+    ghost.style.top=(t.clientY - ghost.offsetHeight/2)+'px';
+
+    // Highlight drop targets
+    const target=getDropTarget(t.clientX, t.clientY);
+    document.getElementById('pitch')?.classList.toggle('drag-over', target?.type==='xi');
+    document.getElementById('benchDropZone')?.classList.toggle('active', target?.type==='bench');
+    document.getElementById('reservesDropZone')?.classList.toggle('active', target?.type==='reserves');
+    e.preventDefault();
+  },{passive:false});
+
+  pitchBody.addEventListener('touchend',e=>{
+    if(!dragging) return;
+    const id=dragging.dataset.id;
+    // Clear highlights
+    document.getElementById('pitch')?.classList.remove('drag-over');
+    document.getElementById('benchDropZone')?.classList.remove('active');
+    document.getElementById('reservesDropZone')?.classList.remove('active');
+
+    if(moved && ghost){
+      const t=e.changedTouches[0];
+      const target=getDropTarget(t.clientX, t.clientY);
+      if(target){
+        if(target.type==='xi'){
+          if(b.xi.length>=11 && fromSection!=='xi'){ toast('XI is full (11 max)'); }
+          else {
+            const pr=target.rect;
+            const x=((t.clientX-pr.left)/pr.width)*100;
+            const y=((t.clientY-pr.top)/pr.height)*100;
+            movePlayer(id, fromSection, 'xi', b);
+            b.positions[id]={x:Math.max(4,Math.min(96,x)), y:Math.max(3,Math.min(97,y))};
+            render();
+          }
+        } else {
+          movePlayer(id, fromSection, target.type, b);
+          render();
+        }
+      }
+    }
+    dragging.style.opacity='';
+    removeGhost();
+    dragging=null; fromSection=null; moved=false; startTouch=null;
+  });
+}
+
+/* ============================== EXPORT PNG ============================== */
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+
+async function loadImage(src){
+  return new Promise(res=>{
+    const img=new Image(); img.crossOrigin='anonymous';
+    img.onload=()=>res(img); img.onerror=()=>res(null);
+    img.src=src;
+  });
+}
+
+async function exportLineupPNG(b, drawState){
+  toast('Generating image…');
+  const W=800, PAD=28, ROW=58;
+  const benchList=b.bench.map(playerById).filter(Boolean);
+  const resList=b.reserves.map(playerById).filter(Boolean);
+  const PITCH_H=1040;
+  const HEADER_H=88;
+  const benchH=benchList.length?(44+benchList.length*ROW):0;
+  const resH=resList.length?(44+resList.length*ROW):0;
+  const FOOTER_H=44;
+  const H=PAD+HEADER_H+PITCH_H+benchH+resH+FOOTER_H+PAD;
+
+  const canvas=document.createElement('canvas');
+  canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  const FONT='-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
+
+  // --- BG ---
+  ctx.fillStyle='#0b0f14'; ctx.fillRect(0,0,W,H);
+
+  // --- HEADER ---
+  let y=PAD;
+  // Accent line
+  const grad=ctx.createLinearGradient(PAD,0,W-PAD,0);
+  grad.addColorStop(0,'#2bd576'); grad.addColorStop(1,'rgba(43,213,118,0)');
+  ctx.fillStyle=grad; ctx.fillRect(PAD,y,W-PAD*2,3); y+=14;
+  ctx.fillStyle='#eef3f8'; ctx.font='bold 30px '+FONT; ctx.textAlign='center';
+  ctx.fillText(b.name||'Lineup',W/2,y+32); y+=40;
+  ctx.fillStyle='#2bd576'; ctx.font='bold 16px '+FONT;
+  ctx.fillText(b.formation,W/2-80,y+20);
+  ctx.fillStyle='#8a99a8'; ctx.font='14px '+FONT;
+  ctx.fillText(b.xi.length+' Starting XI',W/2,y+20);
+  ctx.fillText(benchList.length+' Bench · '+resList.length+' Reserves',W/2+90,y+20);
+  y+=HEADER_H-40;
+
+  // --- PITCH ---
+  const PX=PAD, PY=y, PW=W-PAD*2, PH=PITCH_H;
+  // Stripes
+  const stripeH=PH/10;
+  for(let i=0;i<10;i++){
+    ctx.fillStyle=i%2===0?'#1f7a44':'#196a3a';
+    ctx.fillRect(PX,PY+i*stripeH,PW,stripeH);
+  }
+  // Border
+  ctx.strokeStyle='rgba(255,255,255,0.55)'; ctx.lineWidth=3;
+  ctx.strokeRect(PX,PY,PW,PH);
+  // Halfway
+  ctx.beginPath(); ctx.moveTo(PX,PY+PH/2); ctx.lineTo(PX+PW,PY+PH/2);
+  ctx.strokeStyle='rgba(255,255,255,0.45)'; ctx.lineWidth=2; ctx.stroke();
+  // Centre circle
+  ctx.beginPath(); ctx.arc(PX+PW/2,PY+PH/2,PW*0.16,0,Math.PI*2);
+  ctx.strokeStyle='rgba(255,255,255,0.45)'; ctx.lineWidth=2; ctx.stroke();
+  // Centre spot
+  ctx.beginPath(); ctx.arc(PX+PW/2,PY+PH/2,5,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,255,255,0.55)'; ctx.fill();
+  // Penalty boxes
+  ctx.strokeStyle='rgba(255,255,255,0.45)'; ctx.lineWidth=2;
+  const bw=PW*0.58, bh=PH*0.14, bw2=PW*0.30, bh2=PH*0.065;
+  ctx.strokeRect(PX+(PW-bw)/2, PY, bw, bh);
+  ctx.strokeRect(PX+(PW-bw)/2, PY+PH-bh, bw, bh);
+  ctx.strokeRect(PX+(PW-bw2)/2, PY, bw2, bh2);
+  ctx.strokeRect(PX+(PW-bw2)/2, PY+PH-bh2, bw2, bh2);
+
+  // --- PRELOAD PHOTOS ---
+  const imgs={};
+  await Promise.all([...b.xi,...benchList.map(p=>p.id),...resList.map(p=>p.id)].map(async id=>{
+    const p=playerById(id)||{photo:null}; if(!p.photo) return;
+    const img=await loadImage(p.photo); if(img) imgs[id]=img;
+  }));
+
+  // --- XI MARKERS ---
+  const DOT=28;
+  b.xi.forEach(id=>{
+    const p=playerById(id); if(!p) return;
+    const pos=b.positions[id]||{x:50,y:50};
+    const cx=PX+(pos.x/100)*PW, cy=PY+(pos.y/100)*PH;
+    const label=p.number!=null&&p.number!==''?String(p.number):p.position;
+
+    // Shadow
+    ctx.save(); ctx.shadowColor='rgba(0,0,0,0.7)'; ctx.shadowBlur=14;
+    ctx.beginPath(); ctx.arc(cx,cy,DOT,0,Math.PI*2);
+    ctx.fillStyle='#0b0f14'; ctx.fill(); ctx.restore();
+
+    // Photo or flat fill
+    if(imgs[id]){
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx,cy,DOT,0,Math.PI*2); ctx.clip();
+      ctx.drawImage(imgs[id],cx-DOT,cy-DOT,DOT*2,DOT*2);
+      ctx.restore();
+    } else {
+      ctx.beginPath(); ctx.arc(cx,cy,DOT,0,Math.PI*2);
+      ctx.fillStyle='#161e28'; ctx.fill();
+      ctx.font='bold 15px '+FONT; ctx.textAlign='center'; ctx.fillStyle='#2bd576';
+      ctx.fillText(label,cx,cy+5);
+    }
+    // Ring
+    ctx.beginPath(); ctx.arc(cx,cy,DOT,0,Math.PI*2);
+    ctx.strokeStyle='#2bd576'; ctx.lineWidth=2.5; ctx.stroke();
+
+    // Name pill
+    const last=p.name.split(' ').pop();
+    ctx.font='bold 12px '+FONT; ctx.textAlign='center';
+    const tw=ctx.measureText(last).width;
+    const pw2=tw+12, ph2=18;
+    const px2=cx-pw2/2, py2=cy+DOT+5;
+    roundRect(ctx,px2,py2,pw2,ph2,4);
+    ctx.fillStyle='rgba(0,0,0,0.72)'; ctx.fill();
+    ctx.fillStyle='#fff'; ctx.fillText(last,cx,py2+13);
+
+    // Pos label
+    ctx.font='bold 9px '+FONT; ctx.fillStyle='rgba(43,213,118,0.9)';
+    ctx.fillText(p.position,cx,py2+26);
+  });
+
+  // --- DRAW STROKES composite ---
+  if(drawState && drawState.strokes && drawState.strokes.length){
+    // Create an offscreen canvas matching pitch dimensions
+    const oc=document.createElement('canvas'); oc.width=PW; oc.height=PH;
+    const oc2=oc.getContext('2d');
+    drawState.strokes.forEach(s=>renderStroke(oc2,s,PW,PH));
+    ctx.drawImage(oc,PX,PY);
+  }
+  y+=PITCH_H;
+
+  // --- BENCH / RESERVES LISTS ---
+  async function drawSection(label, list, accentColor){
+    if(!list.length) return;
+    y+=10;
+    // Header bar
+    ctx.fillStyle='rgba(255,255,255,0.06)';
+    roundRect(ctx,PAD,y,W-PAD*2,36,8); ctx.fill();
+    ctx.fillStyle=accentColor; ctx.font='bold 13px '+FONT; ctx.textAlign='left';
+    ctx.fillText(label.toUpperCase(),PAD+14,y+24);
+    ctx.fillStyle='#8a99a8'; ctx.font='12px '+FONT; ctx.textAlign='right';
+    ctx.fillText(list.length+' players',W-PAD-14,y+24);
+    y+=36;
+
+    for(let i=0;i<list.length;i++){
+      const p=list[i]; const ry=y+i*ROW;
+      ctx.fillStyle=i%2===0?'rgba(255,255,255,0.03)':'transparent';
+      ctx.fillRect(PAD,ry,W-PAD*2,ROW);
+
+      // Avatar
+      const AV=18, ax=PAD+18+AV, ay=ry+ROW/2;
+      if(imgs[p.id]){
+        ctx.save();
+        ctx.beginPath(); ctx.arc(ax,ay,AV,0,Math.PI*2); ctx.clip();
+        ctx.drawImage(imgs[p.id],ax-AV,ay-AV,AV*2,AV*2);
+        ctx.restore();
+        ctx.beginPath(); ctx.arc(ax,ay,AV,0,Math.PI*2);
+        ctx.strokeStyle='rgba(43,213,118,0.4)'; ctx.lineWidth=1.5; ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(ax,ay,AV,0,Math.PI*2);
+        ctx.fillStyle='#1d2731'; ctx.fill();
+        ctx.strokeStyle='#283543'; ctx.lineWidth=1.5; ctx.stroke();
+      }
+
+      let tx=ax+AV+12;
+      // Number
+      if(p.number!=null&&p.number!==''){
+        ctx.fillStyle='#2bd576'; ctx.font='bold 15px '+FONT; ctx.textAlign='left';
+        ctx.fillText('#'+p.number,tx,ay+5); tx+=36;
+      }
+      // Name
+      ctx.fillStyle='#eef3f8'; ctx.font='bold 15px '+FONT; ctx.textAlign='left';
+      ctx.fillText(p.name,tx,ay-5);
+      // Sub info
+      ctx.fillStyle='#8a99a8'; ctx.font='12px '+FONT;
+      const sub=[p.position,p.club].filter(Boolean).join(' · ');
+      ctx.fillText(sub,tx,ay+12);
+
+      // Pos badge right
+      const badgeW=46,badgeH=22,badgeX=W-PAD-badgeW-4,badgeY=ay-badgeH/2;
+      roundRect(ctx,badgeX,badgeY,badgeW,badgeH,6);
+      ctx.fillStyle='rgba(43,213,118,0.12)'; ctx.fill();
+      ctx.strokeStyle='rgba(43,213,118,0.3)'; ctx.lineWidth=1; ctx.stroke();
+      ctx.fillStyle='#2bd576'; ctx.font='bold 11px '+FONT; ctx.textAlign='center';
+      ctx.fillText(p.position,badgeX+badgeW/2,ay+5);
+
+      // Row separator
+      ctx.fillStyle='rgba(255,255,255,0.04)'; ctx.fillRect(PAD,ry+ROW-1,W-PAD*2,1);
+    }
+    y+=list.length*ROW;
+  }
+
+  await drawSection('Bench',benchList,'#2bd576');
+  await drawSection('Reserves',resList,'#8a99a8');
+
+  // --- FOOTER ---
+  y+=12;
+  ctx.fillStyle='rgba(43,213,118,0.25)'; ctx.fillRect(PAD,y,W-PAD*2,1); y+=14;
+  ctx.fillStyle='rgba(43,213,118,0.7)'; ctx.font='bold 13px '+FONT; ctx.textAlign='center';
+  ctx.fillText('⚽ Tactical Lab',W/2,y+16);
+
+  // --- DOWNLOAD ---
+  const link=document.createElement('a');
+  link.download=(b.name||'lineup').replace(/[^a-z0-9]/gi,'_').toLowerCase()+'.png';
+  link.href=canvas.toDataURL('image/png');
+  link.click();
+  toast('PNG saved ✓');
+}
+
+/* ============================== INIT ============================== */
+DB.load();
+render();
+</script>
+</body>
+</html>
