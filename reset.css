@@ -1,0 +1,84 @@
+/* ============================================================
+   Motion layer
+   ------------
+   Key idea: KoraHub re-renders whole sections via innerHTML, so any
+   element created fresh each render (cards, table rows, stat blocks…)
+   already gets a "first paint" moment for free — giving it a keyframe
+   animation via a plain selector (not a toggled class) means it plays
+   automatically on every render, with zero JS changes needed per module.
+   Route-level transitions are the one place JS explicitly retriggers a
+   class (see router.js's playRouteTransition).
+
+   Every animation/transition here is already neutralized for
+   prefers-reduced-motion users by the blanket override in reset.css
+   (`*,*::before,*::after{ animation-duration:0.001ms !important; … }`),
+   so this file doesn't need to repeat that per rule.
+   ============================================================ */
+
+@keyframes fadeInUp{
+  from{ opacity: 0; transform: translateY(8px); }
+  to{ opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn{
+  from{ opacity: 0; }
+  to{ opacity: 1; }
+}
+@keyframes viewFadeIn{
+  from{ opacity: 0; transform: translateY(6px); }
+  to{ opacity: 1; transform: translateY(0); }
+}
+@keyframes popIn{
+  0%{ opacity: 0; transform: scale(.94); }
+  100%{ opacity: 1; transform: scale(1); }
+}
+
+/* ---------- Route-level transition (router.js toggles this class) ---------- */
+.route-enter{ animation: viewFadeIn 260ms var(--ease-out); }
+
+/* ---------- Section / hero entrance ---------- */
+.section{ animation: fadeInUp 360ms var(--ease-out) both; }
+.hero{ animation: fadeInUp 400ms var(--ease-out) both; }
+
+/* ---------- Card-family entrance, staggered within a grid ---------- */
+.grid--cards > *,
+.card,
+.match-card,
+.stat-block,
+.empty-state{
+  animation: fadeInUp 320ms var(--ease-out) both;
+}
+/* Stagger the first several siblings in any card grid; beyond that,
+   everything shares the last delay step so long lists don't take
+   forever to finish revealing. */
+.grid--cards > *:nth-child(1){ animation-delay: 0ms; }
+.grid--cards > *:nth-child(2){ animation-delay: 40ms; }
+.grid--cards > *:nth-child(3){ animation-delay: 80ms; }
+.grid--cards > *:nth-child(4){ animation-delay: 120ms; }
+.grid--cards > *:nth-child(5){ animation-delay: 160ms; }
+.grid--cards > *:nth-child(6){ animation-delay: 200ms; }
+.grid--cards > *:nth-child(n+7){ animation-delay: 220ms; }
+
+/* ---------- Table rows ---------- */
+.data-table tbody tr{ animation: fadeIn 280ms var(--ease-out) both; }
+.data-table tbody tr:nth-child(1){ animation-delay: 0ms; }
+.data-table tbody tr:nth-child(2){ animation-delay: 20ms; }
+.data-table tbody tr:nth-child(3){ animation-delay: 40ms; }
+.data-table tbody tr:nth-child(4){ animation-delay: 60ms; }
+.data-table tbody tr:nth-child(n+5){ animation-delay: 80ms; }
+
+/* ---------- Timeline / lineup / rating rows ---------- */
+.timeline-row, .lineup-player-row, .rating-chip{ animation: fadeIn 260ms var(--ease-out) both; }
+
+/* ---------- Tab strip: smoother active-state changes ---------- */
+.tab{ transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.tab:active{ transform: scale(.96); }
+
+/* ---------- Stat bars: fill animates in from zero width ---------- */
+@keyframes fillBar{ from{ width: 0; } }
+.stat-bar__fill{ animation: fillBar 500ms var(--ease-out) both; }
+
+/* ---------- Toast (already has toast-in in components.css) ----------
+   Kept here as a cross-reference note; no duplicate rule needed. */
+
+/* ---------- Accent swatch / theme switch feedback ---------- */
+.accent-swatch.is-active{ animation: popIn 220ms var(--ease-out); }

@@ -1,0 +1,56 @@
+/* ============================================================
+   Accessibility layer
+   - Skip link for keyboard users to bypass header/ticker/nav
+   - .sr-only for screen-reader-only text (route announcer, table
+     captions, icon-only button context) without affecting layout
+   - Focus states strong enough to see against both themes and both
+     the header and the dark ticker strip
+   ============================================================ */
+
+.sr-only{
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link{
+  position: fixed;
+  top: -100px;
+  left: var(--sp-4);
+  z-index: 999;
+  background: var(--accent);
+  color: var(--text-on-accent);
+  padding: var(--sp-3) var(--sp-5);
+  border-radius: var(--r-md);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  transition: top var(--dur-fast) var(--ease-out);
+}
+.skip-link:focus{
+  top: var(--sp-3);
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+/* view-root gets focused programmatically on route change; suppress the
+   default browser focus ring there since the whole page re-paints as
+   the visible cue, but keep it for every other focusable element. */
+.view-root:focus{ outline: none; }
+.view-root:focus-visible{ outline: none; }
+
+/* Make sure disclosure/tab-like controls read their state clearly */
+[role="tab"][aria-selected="true"]{ position: relative; }
+
+/* Respect OS-level preference for a "forced colors" / high-contrast mode:
+   keep borders visible so cards/tables/buttons don't disappear into the
+   background when custom colors are overridden by the OS. */
+@media (forced-colors: active){
+  .card, .match-card, .btn, .tab, .icon-btn, .stat-bar, .switch{
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+}
